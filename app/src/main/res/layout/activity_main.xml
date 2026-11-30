@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   File: app/src/main/res/layout/activity_main.xml
-  Date: 2026-11-30 02:48 EST
+  Date: 2026-11-30 03:59 EST
   Author: Jeffrey A. Wilke
   Package: com.jwilke.projecttask
-  Description: Layout for MainActivity featuring live timestamp header, dynamic Project/Stage selectors, task input with sentence capitalization & autocorrect, and recent log feed.
+  Description: Layout for MainActivity featuring live timestamp header, dynamic Project/Stage selectors, task input, and recent log feed.
 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/rootMain"
@@ -48,7 +48,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="2dp"
             android:fontFamily="monospace"
-            android:text="Timestamp: 2026-11-30 02:48:00"
+            android:text="Timestamp: 2026-11-30 03:59:00"
             android:textColor="#94A3B8"
             android:textSize="12sp" />
     </LinearLayout>
@@ -179,7 +179,7 @@
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:hint="Describe bug or feature..."
-                android:inputType="textCapSentences|textMultiLine|textAutoCorrect"
+                android:inputType="textCapSentences|textMultiLine"
                 android:maxLines="3"
                 android:minLines="2"
                 android:padding="10dp"
@@ -203,15 +203,24 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="10dp"
+            android:baselineAligned="false"
+            android:gravity="center_vertical"
             android:orientation="horizontal">
 
             <Button
                 android:id="@+id/btnSaveTask"
                 android:layout_width="0dp"
-                android:layout_height="46dp"
+                android:layout_height="48dp"
                 android:layout_weight="1"
                 android:backgroundTint="#059669"
+                android:maxLines="1"
+                android:paddingStart="10dp"
+                android:paddingTop="0dp"
+                android:paddingEnd="10dp"
+                android:paddingBottom="0dp"
+                android:singleLine="true"
                 android:text="Save Task"
+                android:textAllCaps="false"
                 android:textColor="#FFFFFF"
                 android:textSize="14sp"
                 android:textStyle="bold" />
@@ -219,11 +228,18 @@
             <Button
                 android:id="@+id/btnOpenBrowser"
                 android:layout_width="0dp"
-                android:layout_height="46dp"
+                android:layout_height="48dp"
                 android:layout_marginStart="8dp"
-                android:layout_weight="1.2"
+                android:layout_weight="1.35"
                 android:backgroundTint="#1E293B"
+                android:maxLines="1"
+                android:paddingStart="10dp"
+                android:paddingTop="0dp"
+                android:paddingEnd="10dp"
+                android:paddingBottom="0dp"
+                android:singleLine="true"
                 android:text="Search &amp; Filter Tasks →"
+                android:textAllCaps="false"
                 android:textColor="#FFFFFF"
                 android:textSize="13sp"
                 android:textStyle="bold" />
@@ -259,3 +275,18 @@
     </LinearLayout>
 
 </LinearLayout>
+<!--
+================================================================================
+USER MANUAL & TECHNICAL DOCUMENTATION — activity_main.xml
+================================================================================
+User Manual:
+- Displays the live open task counter and real-time clock in the top banner.
+- Provides Project and Stage selectors with (+) add and (⚙) manage controls.
+- Captures typed or voice-dictated (🎤) task notes via "Save Task" or navigates to the filter screen via "Search & Filter Tasks →".
+- Lists the 6 most recent task entries at the bottom; tapping any row opens a quick-edit dialog.
+
+Technical Documentation:
+- Root container (`rootMain`) receives dynamic status and navigation bar insets via `UiHelper.applySystemBarInsets`.
+- The primary action button row sets `baselineAligned="false"`, `singleLine="true"`, `textAllCaps="false"`, and `48dp` height across weighted buttons (`1.0` vs. `1.35`) so both buttons align flush without text wrapping or vertical clipping.
+================================================================================
+-->
