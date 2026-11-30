@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  File: app/src/main/AndroidManifest.xml
+  Date: 2026-11-30 00:54 EST
+  Author: Jeffrey A. Wilke
+  Package: com.jwilke.projecttask
+  Description: Application manifest registering MainActivity and TaskBrowserActivity.
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="com.jwilke.projecttask">
+
+    <application
+        android:allowBackup="true"
+        android:label="ProjectTask"
+        android:supportsRtl="true"
+        android:theme="@android:style/Theme.Material.Light.NoActionBar">
+
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <activity
+            android:name=".TaskBrowserActivity"
+            android:exported="false"
+            android:windowSoftInputMode="stateHidden|adjustResize" />
+
+    </application>
+
+</manifest>
