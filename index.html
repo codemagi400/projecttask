@@ -1,5 +1,1735 @@
 <!DOCTYPE html>
-<h1>
-  Hello World
-</h1>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Stuffatory — Local-First Inventory App for Android & iOS</title>
+  <meta name="description" content="Track every asset, box, and listing — no warehouse bill required. Stuffatory is the offline, local-first inventory app with an optional BYOK Google Gemini AI Butler." />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231F2933'/%3E%3Cpath d='M16 24L32 15L48 24V42L32 51L16 42V24Z' fill='%23F6F3EE' stroke='%23C89B6E' stroke-width='2.5'/%3E%3Cpath d='M16 24L32 33L48 24' fill='none' stroke='%231D7874' stroke-width='3'/%3E%3Cpath d='M32 33V51' stroke='%231F2933' stroke-width='2.5'/%3E%3Crect x='25' y='18' width='14' height='6' rx='1.5' fill='%23D97706'/%3E%3C/svg%3E" />
+
+  <!-- Google Fonts: Space Grotesk, Inter, IBM Plex Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            paper: '#F6F3EE',
+            'paper-elevated': '#FDFBF7',
+            slatews: '#1F2933',
+            'slate-muted': '#4A5560',
+            kraft: '#C89B6E',
+            tealws: '#1D7874',
+            'teal-dark': '#155C59',
+            amberws: '#D97706',
+            indigoloan: '#4F46E5',
+            purplein: '#7C3AED',
+            greensold: '#15803D',
+          },
+          fontFamily: {
+            display: ['"Space Grotesk"', 'sans-serif'],
+            sans: ['"Inter"', 'sans-serif'],
+            mono: ['"IBM Plex Mono"', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    :root {
+      --paper: #F6F3EE;
+      --paper-elevated: #FDFBF7;
+      --slate: #1F2933;
+      --slate-muted: #4A5560;
+      --kraft: #C89B6E;
+      --kraft-soft: rgba(200, 155, 110, 0.14);
+      --teal: #1D7874;
+      --teal-dark: #155C59;
+      --teal-soft: rgba(29, 120, 116, 0.12);
+      --amber: #D97706;
+      --amber-soft: rgba(217, 119, 6, 0.14);
+      --indigo-loan: #4F46E5;
+      --purple-in: #7C3AED;
+      --green-sold: #15803D;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      background-color: var(--paper);
+      color: var(--slate);
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: var(--paper);
+      color: var(--slate);
+      background-image: radial-gradient(rgba(31, 41, 51, 0.055) 1px, transparent 1px);
+      background-size: 22px 22px;
+      overflow-x: hidden;
+    }
+
+    h1, h2, h3, h4, .font-display {
+      font-family: 'Space Grotesk', sans-serif;
+    }
+
+    .font-mono {
+      font-family: 'IBM Plex Mono', monospace;
+    }
+
+    /* Tactile shipping-label cards */
+    .label-card {
+      background-color: var(--paper-elevated);
+      border: 1px solid rgba(200, 155, 110, 0.65);
+      box-shadow: 0 2px 0 rgba(31, 41, 51, 0.06);
+      position: relative;
+    }
+
+    .label-card-slate {
+      background-color: var(--paper-elevated);
+      border: 1px solid rgba(31, 41, 51, 0.18);
+      box-shadow: 0 4px 18px rgba(31, 41, 51, 0.06);
+    }
+
+    .corner-tag::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      right: 0;
+      width: 0;
+      height: 0;
+      border-style: solid;
+      border-width: 0 14px 14px 0;
+      border-color: transparent var(--kraft) transparent transparent;
+      border-top-right-radius: 0.5rem;
+      opacity: 0.7;
+    }
+
+    /* Navigation active underline */
+    .nav-link {
+      position: relative;
+      padding: 0.4rem 0;
+      transition: color 0.15s ease;
+    }
+    .nav-link.active {
+      color: var(--teal);
+      font-weight: 600;
+    }
+    .nav-link.active::after {
+      content: '';
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: -2px;
+      height: 2px;
+      background-color: var(--teal);
+      border-radius: 999px;
+    }
+
+    /* Custom range slider for Butler Verbosity */
+    input[type="range"].butler-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(31, 41, 51, 0.16);
+      outline: none;
+    }
+    input[type="range"].butler-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 999px;
+      background: var(--teal);
+      border: 2px solid var(--paper-elevated);
+      box-shadow: 0 1px 4px rgba(31, 41, 51, 0.35);
+      cursor: pointer;
+    }
+    input[type="range"].butler-slider::-moz-range-thumb {
+      width: 18px;
+      height: 18px;
+      border-radius: 999px;
+      background: var(--teal);
+      border: 2px solid var(--paper-elevated);
+      box-shadow: 0 1px 4px rgba(31, 41, 51, 0.35);
+      cursor: pointer;
+    }
+
+    /* Page transitions */
+    .page-view {
+      display: none;
+      animation: fadeIn 0.2s ease;
+    }
+    .page-view.active {
+      display: block;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Phone mockup subtle scrollbar */
+    .phone-scroll::-webkit-scrollbar {
+      width: 4px;
+    }
+    .phone-scroll::-webkit-scrollbar-thumb {
+      background: rgba(31, 41, 51, 0.2);
+      border-radius: 999px;
+    }
+
+    /* Toast */
+    #toast {
+      transition: transform 0.22s ease, opacity 0.22s ease;
+    }
+
+    /* BYOK API Key modal trigger pill */
+    .key-modal-trigger {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 11px;
+      font-weight: 500;
+      line-height: 1.25;
+      padding: 0.25rem 0.625rem;
+      border-radius: 0.25rem;
+      background-color: rgba(29, 120, 116, 0.1);
+      border: 1px solid rgba(29, 120, 116, 0.5);
+      color: #1D7874;
+      cursor: pointer;
+      transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+    .key-modal-trigger:hover {
+      background-color: #1D7874;
+      border-color: #1D7874;
+      color: #FDFBF7;
+    }
+    .key-modal-trigger:focus-visible {
+      outline: 2px solid var(--teal);
+      outline-offset: 2px;
+    }
+
+    /* Focus rings */
+    button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+      outline: 2px solid var(--teal);
+      outline-offset: 2px;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- TOP ANNOUNCEMENT STRIP -->
+  <div class="bg-[#1F2933] text-[#F6F3EE] border-b border-[#C89B6E]/30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2 flex items-center justify-center gap-2 text-center">
+      <span class="inline-block w-2 h-2 rounded-full bg-[#1D7874] shrink-0"></span>
+      <p class="font-mono text-[11px] sm:text-xs tracking-wide text-[#F6F3EE]/95">
+        v1.0.0+1 · Android Standalone APK Ready · iOS 15.0+ TestFlight Coming Soon
+      </p>
+    </div>
+  </div>
+
+  <!-- STICKY NAVBAR -->
+  <header class="sticky top-0 z-40 bg-[#F6F3EE]/95 backdrop-blur border-b border-[#C89B6E]/55">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+      <!-- Brand Logo -->
+      <a href="#home" data-route="home" class="flex items-center gap-2.5 group shrink-0" aria-label="Stuffatory Home">
+        <svg class="w-9 h-9 shrink-0" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <rect width="48" height="48" rx="10" fill="#1F2933" />
+          <path d="M11 18L24 10.5L37 18V33L24 40.5L11 33V18Z" fill="#F6F3EE" stroke="#C89B6E" stroke-width="2" stroke-linejoin="round" />
+          <path d="M11 18L24 25.5L37 18" stroke="#1D7874" stroke-width="2.5" stroke-linejoin="round" />
+          <path d="M24 25.5V40.5" stroke="#1F2933" stroke-width="2" />
+          <rect x="18.5" y="13.2" width="11" height="4.8" rx="1.2" fill="#D97706" />
+        </svg>
+        <div class="leading-none">
+          <span class="font-display font-bold text-lg tracking-tight text-[#1F2933] block">STUFFATORY</span>
+          <span class="font-mono text-[10px] tracking-widest uppercase text-[#4A5560]">local-first</span>
+        </div>
+      </a>
+
+      <!-- Desktop Nav Links -->
+      <nav class="hidden md:flex items-center gap-7 text-sm text-[#4A5560]" aria-label="Primary Navigation">
+        <a href="#home" data-route="home" class="nav-link active hover:text-[#1F2933]">Home</a>
+        <a href="#features" data-route="features" class="nav-link hover:text-[#1F2933]">Features</a>
+        <a href="#services" data-route="services" class="nav-link hover:text-[#1F2933]">Services</a>
+        <a href="#early-access" data-route="early-access" class="nav-link hover:text-[#1F2933]">Early Access</a>
+        <a href="#privacy" data-route="privacy" class="nav-link hover:text-[#1F2933]">Privacy Policy</a>
+      </nav>
+
+      <!-- Desktop CTA + Mobile Menu Button -->
+      <div class="flex items-center gap-3">
+        <a href="#early-access" data-route="early-access" class="hidden sm:inline-flex items-center justify-center px-4 py-2 rounded-lg bg-[#1D7874] hover:bg-[#155C59] text-[#FDFBF7] text-sm font-medium transition-colors shadow-sm">
+          Join Early Access
+        </a>
+        <button id="mobile-menu-btn" type="button" class="md:hidden p-2 rounded-lg border border-[#C89B6E]/70 bg-[#FDFBF7] text-[#1F2933]" aria-label="Toggle Menu" aria-expanded="false" aria-controls="mobile-drawer">
+          <svg id="menu-icon-open" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+          </svg>
+          <svg id="menu-icon-close" class="w-5 h-5 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Mobile Hamburger Drawer -->
+    <div id="mobile-drawer" class="hidden md:hidden border-t border-[#C89B6E]/50 bg-[#FDFBF7] px-4 py-4 space-y-2">
+      <a href="#home" data-route="home" class="mobile-nav-link block px-3 py-2.5 rounded-lg text-sm font-medium text-[#1F2933] hover:bg-[#F6F3EE]">Home</a>
+      <a href="#features" data-route="features" class="mobile-nav-link block px-3 py-2.5 rounded-lg text-sm font-medium text-[#1F2933] hover:bg-[#F6F3EE]">Features</a>
+      <a href="#services" data-route="services" class="mobile-nav-link block px-3 py-2.5 rounded-lg text-sm font-medium text-[#1F2933] hover:bg-[#F6F3EE]">Services</a>
+      <a href="#early-access" data-route="early-access" class="mobile-nav-link block px-3 py-2.5 rounded-lg text-sm font-medium text-[#1F2933] hover:bg-[#F6F3EE]">Early Access</a>
+      <a href="#privacy" data-route="privacy" class="mobile-nav-link block px-3 py-2.5 rounded-lg text-sm font-medium text-[#1F2933] hover:bg-[#F6F3EE]">Privacy Policy</a>
+      <div class="pt-2">
+        <a href="#early-access" data-route="early-access" class="block text-center w-full px-4 py-2.5 rounded-lg bg-[#1D7874] hover:bg-[#155C59] text-[#FDFBF7] text-sm font-medium">
+          Join Early Access
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-1">
+
+    <!-- ============================================================
+         PAGE 1: HOME
+    ============================================================ -->
+    <section id="page-home" class="page-view active">
+
+      <!-- Split-Panel Hero Section -->
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 sm:pt-12 pb-14 lg:pb-20">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
+
+          <!-- Left Panel: Label Paper Copy -->
+          <div class="lg:col-span-7 label-card corner-tag rounded-2xl p-6 sm:p-10">
+            <div class="inline-flex items-center gap-2 px-2.5 py-1 rounded bg-[#1D7874]/10 border border-[#1D7874]/30 mb-5">
+              <span class="font-mono text-[11px] font-semibold tracking-wider uppercase text-[#1D7874]">
+                LOCAL-FIRST INVENTORY · ZERO SUBSCRIPTIONS
+              </span>
+            </div>
+
+            <div class="w-16 h-1 bg-[#1D7874] rounded-full mb-5"></div>
+
+            <h1 class="font-display font-bold text-3xl sm:text-4xl lg:text-5xl text-[#1F2933] tracking-tight leading-[1.12] mb-5">
+              Track every asset, box, and listing — no warehouse bill required.
+            </h1>
+
+            <p class="text-base sm:text-lg text-[#4A5560] leading-relaxed mb-8 max-w-2xl">
+              Stuffatory is the offline-first inventory app for iPhone and Android built for shoestring entrepreneurs, solo online sellers, and multi-property operators. Log what you own in seconds, split stock across locations, track two-way loans, and draft Marketplace ads using your own Google Gemini API key.
+            </p>
+
+            <div class="flex flex-wrap items-center gap-3 mb-8">
+              <a href="#early-access" data-route="early-access" class="inline-flex items-center justify-center px-6 py-3 rounded-lg bg-[#1D7874] hover:bg-[#155C59] text-[#FDFBF7] font-medium text-sm sm:text-base transition-colors shadow-sm">
+                Join Early Access
+              </a>
+              <a href="#features" data-route="features" class="inline-flex items-center justify-center px-6 py-3 rounded-lg border border-[#1F2933]/25 bg-[#F6F3EE] hover:bg-[#FDFBF7] text-[#1F2933] font-medium text-sm sm:text-base transition-colors">
+                Explore Features
+              </a>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2 pt-5 border-t border-[#C89B6E]/45">
+              <span class="font-mono text-[11px] px-2.5 py-1 rounded bg-[#F6F3EE] border border-[#C89B6E]/60 text-[#1F2933]">SQLite Schema v9</span>
+              <button type="button" class="key-modal-trigger" data-open-api-key-modal>
+                <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4" />
+                </svg>
+                <span>Bring Your Own Key · How to Get One</span>
+              </button>
+              <span class="font-mono text-[11px] px-2.5 py-1 rounded bg-[#F6F3EE] border border-[#C89B6E]/60 text-[#1F2933]">Android &amp; iOS 15+</span>
+            </div>
+          </div>
+
+          <!-- Right Panel: Interactive 3-Tab Stuffatory Phone Mockup -->
+          <div class="lg:col-span-5 flex justify-center">
+            <div class="w-full max-w-[350px] bg-[#1F2933] rounded-[34px] p-2.5 shadow-2xl border border-[#C89B6E]/40">
+              <!-- Inner Phone Screen -->
+              <div class="bg-[#F6F3EE] rounded-[26px] overflow-hidden flex flex-col h-[590px]">
+                <!-- Phone Status Bar -->
+                <div class="bg-[#1F2933] text-[#F6F3EE] px-4 py-2 flex items-center justify-between text-[11px] font-mono">
+                  <span>9:41</span>
+                  <span class="inline-block w-14 h-3 bg-[#0f172a] rounded-full"></span>
+                  <span>OFFLINE ✓</span>
+                </div>
+
+                <!-- App Bar -->
+                <div class="bg-[#FDFBF7] border-b border-[#C89B6E]/50 px-4 py-2.5 flex items-center justify-between">
+                  <div class="flex items-center gap-2">
+                    <span class="w-2.5 h-2.5 rounded-sm bg-[#1D7874]"></span>
+                    <span id="phone-appbar-title" class="font-display font-semibold text-sm text-[#1F2933]">Stuffatory — Capture</span>
+                  </div>
+                  <span class="font-mono text-[10px] px-1.5 py-0.5 rounded bg-[#C89B6E]/20 text-[#1F2933]">v1.0.0</span>
+                </div>
+
+                <!-- Tab 1: Capture -->
+                <div id="phone-tab-capture" class="flex-1 overflow-y-auto phone-scroll p-3.5 space-y-3">
+                  <!-- Category Dropdown -->
+                  <div>
+                    <label for="mock-category" class="block font-mono text-[10px] uppercase tracking-wider text-[#4A5560] mb-1">Product Category / Schema</label>
+                    <select id="mock-category" class="w-full px-2.5 py-2 rounded-lg border border-[#C89B6E] bg-[#FDFBF7] text-xs font-medium text-[#1F2933]">
+                      <option value="GENERAL">GENERAL</option>
+                      <option value="CLOTHING">CLOTHING</option>
+                      <option value="VEHICLE">VEHICLE</option>
+                      <option value="TOOL">TOOL</option>
+                    </select>
+                  </div>
+
+                  <!-- Photo Action Pills -->
+                  <div class="grid grid-cols-2 gap-2">
+                    <button type="button" onclick="showToast('Camera capture opens natively in app')" class="flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-lg border border-[#1D7874]/40 bg-[#1D7874]/10 text-[#1D7874] text-[11px] font-medium">
+                      <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+                      Add Item Photo
+                    </button>
+                    <button type="button" onclick="showToast('Gallery picker opens natively in app')" class="flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-lg border border-[#C89B6E] bg-[#FDFBF7] text-[#1F2933] text-[11px] font-medium">
+                      <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
+                      Load Item Photo
+                    </button>
+                  </div>
+
+                  <!-- Dynamic Schema Fields -->
+                  <div id="mock-schema-fields" class="grid grid-cols-2 gap-2 bg-[#FDFBF7] p-2.5 rounded-lg border border-[#C89B6E]/55">
+                    <div>
+                      <span class="block font-mono text-[9px] uppercase text-[#4A5560]">Brand</span>
+                      <div class="text-xs font-medium text-[#1F2933] mt-0.5">Interstate</div>
+                    </div>
+                    <div>
+                      <span class="block font-mono text-[9px] uppercase text-[#4A5560]">Condition</span>
+                      <div class="text-xs font-medium text-[#1F2933] mt-0.5">Used — Good</div>
+                    </div>
+                  </div>
+
+                  <!-- Short Description -->
+                  <div class="bg-[#FDFBF7] p-2.5 rounded-lg border border-[#C89B6E]/60">
+                    <span class="block font-mono text-[9px] uppercase text-[#4A5560]">Short Description (max 255)</span>
+                    <div class="text-xs font-medium text-[#1F2933] mt-0.5">12V Marine Deep-Cycle Battery</div>
+                  </div>
+
+                  <!-- Status Segmented Control -->
+                  <div>
+                    <span class="block font-mono text-[10px] uppercase tracking-wider text-[#4A5560] mb-1">Item Status</span>
+                    <div class="grid grid-cols-3 gap-1 p-1 rounded-lg bg-[#1F2933]/10">
+                      <button type="button" data-mock-status="KEEP" class="mock-status-btn py-1.5 rounded-md text-[11px] font-medium bg-[#FDFBF7] text-[#1F2933] shadow-sm">Keep</button>
+                      <button type="button" data-mock-status="FOR_SALE" class="mock-status-btn py-1.5 rounded-md text-[11px] font-medium text-[#4A5560]">For Sale</button>
+                      <button type="button" data-mock-status="ON_LOAN" class="mock-status-btn py-1.5 rounded-md text-[11px] font-medium text-[#4A5560]">On Loan</button>
+                    </div>
+                  </div>
+
+                  <!-- Conditional: For Sale Run Butler Button -->
+                  <div id="mock-sale-panel" class="hidden">
+                    <button type="button" id="mock-run-butler-btn" class="w-full py-2 px-3 rounded-lg bg-[#1D7874] hover:bg-[#155C59] text-[#FDFBF7] text-xs font-medium flex items-center justify-center gap-1.5 shadow-sm">
+                      <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 2L14.5 9.5L22 12L14.5 14.5L12 22L9.5 14.5L2 12L9.5 9.5L12 2Z"/></svg>
+                      Run Butler Details
+                    </button>
+                  </div>
+
+                  <!-- Conditional: On Loan Direction Toggle -->
+                  <div id="mock-loan-panel" class="hidden bg-[#FDFBF7] p-2 rounded-lg border border-[#C89B6E]/60">
+                    <span class="block font-mono text-[9px] uppercase text-[#4A5560] mb-1">Loan Direction</span>
+                    <div class="grid grid-cols-2 gap-1.5">
+                      <button type="button" data-loan-dir="OUT" class="mock-loan-dir-btn py-1 rounded text-[10px] font-semibold bg-[#4F46E5] text-white">Loaned Out</button>
+                      <button type="button" data-loan-dir="IN" class="mock-loan-dir-btn py-1 rounded text-[10px] font-semibold bg-[#F6F3EE] text-[#4A5560] border border-[#C89B6E]/60">On Loan to Me</button>
+                    </div>
+                  </div>
+
+                  <!-- Parent Total & Stock Split -->
+                  <div class="bg-[#FDFBF7] p-2.5 rounded-lg border border-[#C89B6E]/60 flex items-center justify-between">
+                    <div>
+                      <span class="block font-mono text-[9px] uppercase text-[#4A5560]">Parent Total &amp; Stock Split</span>
+                      <span class="text-[11px] font-medium text-[#1F2933]">Warehouse (1) + Unit A (1)</span>
+                    </div>
+                    <span class="font-mono text-[10px] font-semibold px-1.5 py-0.5 rounded bg-[#1D7874]/12 text-[#1D7874]">Sum: 2 = Total 2 ✓</span>
+                  </div>
+
+                  <!-- Grab GPS -->
+                  <div class="flex items-center justify-between gap-2 bg-[#FDFBF7] p-2 rounded-lg border border-[#C89B6E]/60">
+                    <span id="mock-gps-display" class="font-mono text-[10px] text-[#4A5560] truncate">No GPS pinned yet</span>
+                    <button type="button" id="mock-gps-btn" class="shrink-0 px-2.5 py-1 rounded bg-[#1F2933] text-[#F6F3EE] font-mono text-[10px] hover:bg-[#1D7874] transition-colors">Grab GPS</button>
+                  </div>
+                </div>
+
+                <!-- Tab 2: Lookup & Contacts -->
+                <div id="phone-tab-lookup" class="hidden flex-1 overflow-y-auto phone-scroll p-3.5 space-y-2.5">
+                  <!-- Inner Tabs -->
+                  <div class="grid grid-cols-2 gap-1 p-1 rounded-lg bg-[#1F2933]/10">
+                    <button type="button" id="inner-tab-inv" class="py-1 rounded-md text-[11px] font-semibold bg-[#FDFBF7] text-[#1F2933] shadow-sm">Inventory (5)</button>
+                    <button type="button" id="inner-tab-contacts" class="py-1 rounded-md text-[11px] font-medium text-[#4A5560]">Business Contacts (3)</button>
+                  </div>
+
+                  <!-- Inventory View -->
+                  <div id="mock-inv-view" class="space-y-2">
+                    <input id="mock-search" type="text" placeholder="Search items, IDs, or bins..." class="w-full px-2.5 py-1.5 rounded-lg border border-[#C89B6E] bg-[#FDFBF7] text-xs text-[#1F2933]" aria-label="Search demo inventory" />
+                    <div class="flex flex-wrap gap-1" id="mock-location-pills">
+                      <button type="button" data-loc="ALL" class="loc-pill px-2 py-0.5 rounded-full font-mono text-[9px] bg-[#1D7874] text-white">All Locations</button>
+                      <button type="button" data-loc="Main Warehouse" class="loc-pill px-2 py-0.5 rounded-full font-mono text-[9px] bg-[#FDFBF7] border border-[#C89B6E] text-[#4A5560]">Main Warehouse</button>
+                      <button type="button" data-loc="Spare Room" class="loc-pill px-2 py-0.5 rounded-full font-mono text-[9px] bg-[#FDFBF7] border border-[#C89B6E] text-[#4A5560]">Spare Room</button>
+                      <button type="button" data-loc="Rental Unit A" class="loc-pill px-2 py-0.5 rounded-full font-mono text-[9px] bg-[#FDFBF7] border border-[#C89B6E] text-[#4A5560]">Rental Unit A</button>
+                      <button type="button" data-loc="Truck Bed" class="loc-pill px-2 py-0.5 rounded-full font-mono text-[9px] bg-[#FDFBF7] border border-[#C89B6E] text-[#4A5560]">Truck Bed</button>
+                    </div>
+                    <div id="mock-inv-list" class="space-y-2 pt-1"></div>
+                  </div>
+
+                  <!-- Business Contacts View -->
+                  <div id="mock-contacts-view" class="hidden space-y-2">
+                    <div class="bg-[#FDFBF7] p-2.5 rounded-lg border border-[#C89B6E]/60">
+                      <div class="flex items-start justify-between gap-2">
+                        <div>
+                          <div class="text-xs font-semibold text-[#1F2933]">Alex Rivera</div>
+                          <div class="text-[10px] text-[#4A5560]">HVAC Tech</div>
+                        </div>
+                        <span class="font-mono text-[9px] px-1.5 py-0.5 rounded bg-[#D97706]/15 text-[#D97706]">★ Starred</span>
+                      </div>
+                      <div class="mt-1.5 flex items-center justify-between">
+                        <span class="font-mono text-[9px] px-1.5 py-0.5 rounded bg-[#4F46E5]/15 text-[#4F46E5]">Loaned Out</span>
+                        <span class="font-mono text-[9px] text-[#1D7874]">1-tap Call</span>
+                      </div>
+                    </div>
+
+                    <div class="bg-[#FDFBF7] p-2.5 rounded-lg border border-[#C89B6E]/60">
+                      <div class="flex items-start justify-between gap-2">
+                        <div>
+                          <div class="text-xs font-semibold text-[#1F2933]">Sam Parker</div>
+                          <div class="text-[10px] text-[#4A5560]">Contractor</div>
+                        </div>
+                        <span class="font-mono text-[9px] px-1.5 py-0.5 rounded bg-[#1D7874]/12 text-[#1D7874]">GovID ✓</span>
+                      </div>
+                      <div class="mt-1.5 flex items-center justify-between">
+                        <span class="font-mono text-[9px] px-1.5 py-0.5 rounded bg-[#7C3AED]/15 text-[#7C3AED]">Borrowed From</span>
+                        <span class="font-mono text-[9px] text-[#1D7874]">1-tap Call</span>
+                      </div>
+                    </div>
+
+                    <div class="bg-[#FDFBF7] p-2.5 rounded-lg border border-[#C89B6E]/60">
+                      <div class="flex items-start justify-between gap-2">
+                        <div>
+                          <div class="text-xs font-semibold text-[#1F2933]">Harbor Liquidators LLC</div>
+                          <div class="text-[10px] text-[#4A5560]">Wholesale Partner</div>
+                        </div>
+                        <span class="font-mono text-[9px] px-1.5 py-0.5 rounded bg-[#D97706]/15 text-[#D97706]">★ Starred</span>
+                      </div>
+                      <div class="mt-1.5 flex items-center justify-between">
+                        <span class="font-mono text-[9px] px-1.5 py-0.5 rounded bg-[#1D7874]/12 text-[#1D7874]">TaxID ✓</span>
+                        <span class="font-mono text-[9px] text-[#1D7874]">1-tap Call</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Tab 3: Butler & Setup -->
+                <div id="phone-tab-butler" class="hidden flex-1 overflow-y-auto phone-scroll p-3.5 space-y-2.5 flex flex-col">
+                  <!-- Verbosity Slider -->
+                  <div class="bg-[#FDFBF7] p-2.5 rounded-lg border border-[#C89B6E]/60">
+                    <div class="flex items-center justify-between mb-1">
+                      <span class="font-mono text-[10px] uppercase text-[#4A5560]">Butler Verbosity</span>
+                      <span id="phone-verbosity-badge" class="font-mono text-[10px] font-semibold px-1.5 py-0.5 rounded bg-[#1D7874]/12 text-[#1D7874]">Lvl 5</span>
+                    </div>
+                    <input id="phone-verbosity-slider" type="range" min="1" max="5" step="1" value="5" class="w-full butler-slider" aria-label="Phone mockup Butler verbosity level" />
+                  </div>
+
+                  <!-- Chat Log -->
+                  <div id="phone-butler-chat" class="flex-1 space-y-2 text-[11px] overflow-y-auto min-h-[180px]">
+                    <div class="bg-[#FDFBF7] border border-[#C89B6E]/55 rounded-lg p-2.5 text-[#1F2933]">
+                      <span class="font-mono text-[9px] uppercase text-[#1D7874] block mb-0.5">Butler</span>
+                      <span id="phone-butler-live-msg">Good day, sir. Stuffatory systems are online and your local SQLite vault is ready.</span>
+                    </div>
+                  </div>
+
+                  <!-- Sample Command Pills -->
+                  <div class="pt-1 space-y-1">
+                    <span class="block font-mono text-[9px] uppercase text-[#4A5560]">Quick Demo Commands</span>
+                    <div class="flex flex-wrap gap-1">
+                      <button type="button" data-cmd="sold" class="butler-cmd-pill px-2 py-1 rounded bg-[#1D7874]/10 border border-[#1D7874]/30 text-[#1D7874] font-mono text-[9px]">Sold camp stove for $40</button>
+                      <button type="button" data-cmd="forsale" class="butler-cmd-pill px-2 py-1 rounded bg-[#D97706]/10 border border-[#D97706]/30 text-[#D97706] font-mono text-[9px]">What's for sale?</button>
+                      <button type="button" data-cmd="borrowed" class="butler-cmd-pill px-2 py-1 rounded bg-[#7C3AED]/10 border border-[#7C3AED]/30 text-[#7C3AED] font-mono text-[9px]">List borrowed tools</button>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Phone Bottom Navigation Bar -->
+                <div class="bg-[#FDFBF7] border-t border-[#C89B6E]/55 grid grid-cols-3 text-[10px] font-medium">
+                  <button type="button" data-phone-tab="capture" class="phone-nav-btn py-2.5 flex flex-col items-center gap-0.5 text-[#1D7874] font-semibold">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+                    Capture
+                  </button>
+                  <button type="button" data-phone-tab="lookup" class="phone-nav-btn py-2.5 flex flex-col items-center gap-0.5 text-[#4A5560]">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+                    Lookup
+                  </button>
+                  <button type="button" data-phone-tab="butler" class="phone-nav-btn py-2.5 flex flex-col items-center gap-0.5 text-[#4A5560]">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 2L14.5 9.5L22 12L14.5 14.5L12 22L9.5 14.5L2 12L9.5 9.5L12 2Z"/></svg>
+                    Butler
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- 3-Scene Workspace Story Strip (Bespoke Editorial Inline SVGs) -->
+      <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-16 lg:pb-24">
+        <div class="mb-8">
+          <span class="font-mono text-xs uppercase tracking-widest text-[#1D7874] font-semibold">Real Workspaces</span>
+          <h2 class="font-display font-bold text-2xl sm:text-3xl text-[#1F2933] mt-1">Designed for how lean sellers actually work.</h2>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <!-- Scene 1: Kitchen-Table Packing -->
+          <div class="label-card rounded-xl overflow-hidden flex flex-col">
+            <div class="bg-[#F6F3EE] border-b border-[#C89B6E]/50 p-4">
+              <svg viewBox="0 0 320 180" class="w-full h-auto" role="img" aria-label="Kitchen-table packing illustration">
+                <rect width="320" height="180" rx="8" fill="#F6F3EE"/>
+                <rect x="0" y="132" width="320" height="48" fill="#C89B6E" fill-opacity="0.28"/>
+                <line x1="0" y1="132" x2="320" y2="132" stroke="#1F2933" stroke-width="2"/>
+                <!-- Shipping Box -->
+                <rect x="52" y="72" width="96" height="68" rx="3" fill="#C89B6E" stroke="#1F2933" stroke-width="2"/>
+                <rect x="52" y="72" width="96" height="14" fill="#B58556" stroke="#1F2933" stroke-width="1.5"/>
+                <rect x="92" y="72" width="16" height="32" fill="#D97706" stroke="#1F2933" stroke-width="1.5"/>
+                <rect x="64" y="102" width="42" height="24" rx="2" fill="#FDFBF7" stroke="#1F2933" stroke-width="1.5"/>
+                <line x1="70" y1="110" x2="98" y2="110" stroke="#1D7874" stroke-width="2"/>
+                <line x1="70" y1="117" x2="92" y2="117" stroke="#4A5560" stroke-width="1.5"/>
+                <!-- Mailer Envelope -->
+                <rect x="168" y="96" width="66" height="44" rx="3" fill="#FDFBF7" stroke="#1F2933" stroke-width="2"/>
+                <path d="M168 96L201 118L234 96" stroke="#1F2933" stroke-width="1.5" fill="none"/>
+                <circle cx="201" cy="118" r="4" fill="#1D7874"/>
+                <!-- Tape Roll -->
+                <circle cx="264" cy="118" r="20" fill="#D97706" fill-opacity="0.85" stroke="#1F2933" stroke-width="2"/>
+                <circle cx="264" cy="118" r="9" fill="#F6F3EE" stroke="#1F2933" stroke-width="2"/>
+                <!-- Tag badge -->
+                <rect x="16" y="16" width="110" height="22" rx="4" fill="#1F2933"/>
+                <text x="26" y="31" font-family="IBM Plex Mono, monospace" font-size="10" fill="#F6F3EE">01 / KITCHEN TABLE</text>
+              </svg>
+            </div>
+            <div class="p-5 flex-1">
+              <h3 class="font-display font-bold text-lg text-[#1F2933] mb-2">Kitchen-Table Packing</h3>
+              <p class="text-sm text-[#4A5560] leading-relaxed">Built for the table, not a giant warehouse. Track every unit, mailer, and piece of gear without paying monthly enterprise fees.</p>
+            </div>
+          </div>
+
+          <!-- Scene 2: Spare-Room Stockroom -->
+          <div class="label-card rounded-xl overflow-hidden flex flex-col">
+            <div class="bg-[#F6F3EE] border-b border-[#C89B6E]/50 p-4">
+              <svg viewBox="0 0 320 180" class="w-full h-auto" role="img" aria-label="Spare-room stockroom shelving illustration">
+                <rect width="320" height="180" rx="8" fill="#F6F3EE"/>
+                <!-- Shelving Frame -->
+                <rect x="46" y="42" width="228" height="122" fill="none" stroke="#1F2933" stroke-width="3"/>
+                <line x1="46" y1="84" x2="274" y2="84" stroke="#1F2933" stroke-width="3"/>
+                <line x1="46" y1="126" x2="274" y2="126" stroke="#1F2933" stroke-width="3"/>
+                <!-- Top Shelf Bins -->
+                <rect x="62" y="54" width="60" height="28" rx="3" fill="#C89B6E" stroke="#1F2933" stroke-width="1.8"/>
+                <rect x="74" y="62" width="24" height="10" rx="1" fill="#FDFBF7" stroke="#1F2933" stroke-width="1"/>
+                <rect x="136" y="54" width="54" height="28" rx="3" fill="#1D7874" stroke="#1F2933" stroke-width="1.8"/>
+                <rect x="148" y="62" width="24" height="10" rx="1" fill="#FDFBF7" stroke="#1F2933" stroke-width="1"/>
+                <rect x="204" y="54" width="54" height="28" rx="3" fill="#C89B6E" stroke="#1F2933" stroke-width="1.8"/>
+                <!-- Mid Shelf Bins -->
+                <rect x="62" y="96" width="84" height="28" rx="3" fill="#FDFBF7" stroke="#1F2933" stroke-width="1.8"/>
+                <rect x="74" y="104" width="38" height="10" rx="1" fill="#D97706"/>
+                <rect x="160" y="96" width="98" height="28" rx="3" fill="#C89B6E" stroke="#1F2933" stroke-width="1.8"/>
+                <!-- Bottom Shelf -->
+                <rect x="62" y="138" width="110" height="24" rx="3" fill="#1F2933" fill-opacity="0.12" stroke="#1F2933" stroke-width="1.8"/>
+                <rect x="184" y="138" width="74" height="24" rx="3" fill="#1D7874" fill-opacity="0.22" stroke="#1F2933" stroke-width="1.8"/>
+                <!-- Tag badge -->
+                <rect x="16" y="12" width="102" height="22" rx="4" fill="#1F2933"/>
+                <text x="26" y="27" font-family="IBM Plex Mono, monospace" font-size="10" fill="#F6F3EE">02 / STOCKROOM</text>
+              </svg>
+            </div>
+            <div class="p-5 flex-1">
+              <h3 class="font-display font-bold text-lg text-[#1F2933] mb-2">Spare-Room Stockroom</h3>
+              <p class="text-sm text-[#4A5560] leading-relaxed">Hierarchical locations (Facility › Room › Shelf) and multi-location stock splits keep small-batch stock accurate across every bin.</p>
+            </div>
+          </div>
+
+          <!-- Scene 3: Workbench Flat-Lay -->
+          <div class="label-card rounded-xl overflow-hidden flex flex-col">
+            <div class="bg-[#F6F3EE] border-b border-[#C89B6E]/50 p-4">
+              <svg viewBox="0 0 320 180" class="w-full h-auto" role="img" aria-label="Workbench flat-lay illustration">
+                <rect width="320" height="180" rx="8" fill="#F6F3EE"/>
+                <!-- Mat -->
+                <rect x="28" y="46" width="264" height="114" rx="6" fill="#FDFBF7" stroke="#C89B6E" stroke-width="2" stroke-dasharray="6 4"/>
+                <!-- Phone -->
+                <rect x="56" y="64" width="60" height="82" rx="8" fill="#1F2933"/>
+                <rect x="62" y="72" width="48" height="66" rx="4" fill="#F6F3EE"/>
+                <rect x="68" y="80" width="36" height="20" rx="2" fill="#1D7874"/>
+                <line x1="68" y1="108" x2="100" y2="108" stroke="#1F2933" stroke-width="2"/>
+                <line x1="68" y1="116" x2="92" y2="116" stroke="#C89B6E" stroke-width="2"/>
+                <!-- Tool Silhouette -->
+                <rect x="148" y="72" width="112" height="22" rx="4" fill="#D97706" stroke="#1F2933" stroke-width="1.8"/>
+                <rect x="210" y="78" width="40" height="10" rx="2" fill="#FDFBF7"/>
+                <!-- Shipping Tag -->
+                <rect x="150" y="108" width="84" height="36" rx="4" fill="#C89B6E" fill-opacity="0.35" stroke="#1F2933" stroke-width="1.8"/>
+                <circle cx="164" cy="126" r="5" fill="#1D7874"/>
+                <line x1="178" y1="122" x2="222" y2="122" stroke="#1F2933" stroke-width="2"/>
+                <line x1="178" y1="131" x2="210" y2="131" stroke="#4A5560" stroke-width="1.5"/>
+                <!-- Tag badge -->
+                <rect x="16" y="12" width="102" height="22" rx="4" fill="#1F2933"/>
+                <text x="26" y="27" font-family="IBM Plex Mono, monospace" font-size="10" fill="#F6F3EE">03 / WORKBENCH</text>
+              </svg>
+            </div>
+            <div class="p-5 flex-1">
+              <h3 class="font-display font-bold text-lg text-[#1F2933] mb-2">Workbench Flat-Lay</h3>
+              <p class="text-sm text-[#4A5560] leading-relaxed">Snap once with zero API overhead, or flag items For Sale to research value, estimate pricing, and write Marketplace copy.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Dark Workshop Slate 3-Pillar Section -->
+      <section class="bg-[#1F2933] text-[#F6F3EE] py-16 lg:py-20 border-y border-[#C89B6E]/35">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div class="max-w-2xl mb-10">
+            <span class="font-mono text-xs uppercase tracking-widest text-[#C89B6E]">Architecture</span>
+            <h2 class="font-display font-bold text-3xl sm:text-4xl mt-2">Three tabs. Total control.</h2>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div class="bg-[#273441] border border-[#C89B6E]/30 rounded-xl p-6">
+              <span class="font-mono text-xs text-[#D97706] font-semibold">01 / Capture Fast</span>
+              <h3 class="font-display font-bold text-xl mt-2 mb-3">Dual-Track Logging</h3>
+              <p class="text-sm text-[#F6F3EE]/80 leading-relaxed">
+                Keep vs. For Sale modes, custom dynamic JSON schemas, instant photo capture, and 6-decimal GPS pinning with Google Maps links.
+              </p>
+            </div>
+
+            <div class="bg-[#273441] border border-[#C89B6E]/30 rounded-xl p-6">
+              <span class="font-mono text-xs text-[#1D7874] font-semibold">02 / Lookup &amp; Business Contacts</span>
+              <h3 class="font-display font-bold text-xl mt-2 mb-3">Offline Finder &amp; Directory</h3>
+              <p class="text-sm text-[#F6F3EE]/80 leading-relaxed">
+                Instant offline search, location filter chips, isolated business directory with GovID/TaxID attachments, and starred bulk announcements with approval cards.
+              </p>
+            </div>
+
+            <div class="bg-[#273441] border border-[#C89B6E]/30 rounded-xl p-6">
+              <span class="font-mono text-xs text-[#C89B6E] font-semibold">03 / AI Butler &amp; Local Ownership</span>
+              <h3 class="font-display font-bold text-xl mt-2 mb-3">Your Key. Your Files.</h3>
+              <p class="text-sm text-[#F6F3EE]/80 leading-relaxed">
+                Voice dictation &amp; TTS, offline regex fallback, SQLite WAL backups, and an append-only RFC-4180 CSV transaction history log inside <code class="font-mono text-[12px] text-[#C89B6E]">Documents/Stuffatory/</code>.
+              </p>
+              <button type="button" data-open-api-key-modal class="mt-4 inline-flex items-center gap-1.5 font-mono text-xs font-medium text-[#C89B6E] hover:text-[#FDFBF7] underline underline-offset-4 transition-colors">
+                How to get a Gemini API key →
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Clean Comparison Table -->
+      <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 lg:py-20">
+        <div class="mb-8">
+          <span class="font-mono text-xs uppercase tracking-widest text-[#1D7874] font-semibold">Comparison</span>
+          <h2 class="font-display font-bold text-2xl sm:text-3xl text-[#1F2933] mt-1">Why local-first beats rented inventory software</h2>
+        </div>
+
+        <div class="label-card rounded-2xl overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-[#1F2933] text-[#F6F3EE] font-mono text-xs uppercase tracking-wider">
+                  <th class="py-3.5 px-5">Capability</th>
+                  <th class="py-3.5 px-5 text-[#C89B6E]">Stuffatory</th>
+                  <th class="py-3.5 px-5 text-[#F6F3EE]/70">Typical Cloud SaaS</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-[#C89B6E]/40 text-sm">
+                <tr class="bg-[#FDFBF7]">
+                  <td class="py-3.5 px-5 font-semibold text-[#1F2933]">Subscription Fee</td>
+                  <td class="py-3.5 px-5 font-medium text-[#1D7874]">$0 (BYOK optional)</td>
+                  <td class="py-3.5 px-5 text-[#4A5560]">Monthly per-user / SKU tiers</td>
+                </tr>
+                <tr class="bg-[#F6F3EE]/60">
+                  <td class="py-3.5 px-5 font-semibold text-[#1F2933]">Where Data Lives</td>
+                  <td class="py-3.5 px-5 font-medium text-[#1D7874]">Local device <code class="font-mono text-xs">Documents/Stuffatory/</code></td>
+                  <td class="py-3.5 px-5 text-[#4A5560]">Vendor servers</td>
+                </tr>
+                <tr class="bg-[#FDFBF7]">
+                  <td class="py-3.5 px-5 font-semibold text-[#1F2933]">Offline Access</td>
+                  <td class="py-3.5 px-5 font-medium text-[#1D7874]">Full parity</td>
+                  <td class="py-3.5 px-5 text-[#4A5560]">Limited or none</td>
+                </tr>
+                <tr class="bg-[#F6F3EE]/60">
+                  <td class="py-3.5 px-5 font-semibold text-[#1F2933]">Cloud Account Required</td>
+                  <td class="py-3.5 px-5 font-medium text-[#1D7874]">None</td>
+                  <td class="py-3.5 px-5 text-[#4A5560]">Mandatory</td>
+                </tr>
+                <tr class="bg-[#FDFBF7]">
+                  <td class="py-3.5 px-5 font-semibold text-[#1F2933]">AI Integration</td>
+                  <td class="py-3.5 px-5 font-medium text-[#1D7874]">Your own Google Gemini key</td>
+                  <td class="py-3.5 px-5 text-[#4A5560]">Locked-in markup</td>
+                </tr>
+                <tr class="bg-[#F6F3EE]/60">
+                  <td class="py-3.5 px-5 font-semibold text-[#1F2933]">Export &amp; Backups</td>
+                  <td class="py-3.5 px-5 font-medium text-[#1D7874]">Direct SQLite <code class="font-mono text-xs">.db</code> + CSV log</td>
+                  <td class="py-3.5 px-5 text-[#4A5560]">Proprietary export</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- Bottom CTA Banner -->
+      <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-20">
+        <div class="rounded-2xl bg-[#FDFBF7] border-2 border-[#C89B6E] p-8 sm:p-10 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+          <div>
+            <span class="font-mono text-xs uppercase tracking-widest text-[#D97706] font-semibold">Local-First Guarantee</span>
+            <h2 class="font-display font-bold text-2xl sm:text-3xl text-[#1F2933] mt-1">Ready to put your inventory back in your own hands?</h2>
+          </div>
+          <div class="flex flex-wrap gap-3 shrink-0">
+            <a href="#early-access" data-route="early-access" class="px-5 py-3 rounded-lg bg-[#1D7874] hover:bg-[#155C59] text-[#FDFBF7] text-sm font-medium transition-colors">
+              Join Early Access
+            </a>
+            <a href="#privacy" data-route="privacy" class="px-5 py-3 rounded-lg border border-[#1F2933]/25 bg-[#F6F3EE] hover:bg-[#FDFBF7] text-[#1F2933] text-sm font-medium transition-colors">
+              Read Privacy Policy
+            </a>
+          </div>
+        </div>
+      </section>
+
+    </section>
+
+    <!-- ============================================================
+         PAGE 2: FEATURES
+    ============================================================ -->
+    <section id="page-features" class="page-view">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-16 space-y-16">
+
+        <!-- Header -->
+        <div class="max-w-3xl">
+          <span class="font-mono text-xs uppercase tracking-widest text-[#1D7874] font-semibold">Platform Architecture · v1.0.0+1</span>
+          <h1 class="font-display font-bold text-3xl sm:text-4xl lg:text-5xl text-[#1F2933] mt-2 mb-4">Built in Flutter for speed, durability, and SQLite Schema v9 ownership.</h1>
+          <p class="text-base sm:text-lg text-[#4A5560] leading-relaxed">
+            Every workflow in Stuffatory runs locally on your phone with zero required cloud backend. Connect your own Google Gemini API key whenever you want AI-assisted valuation, descriptions, or Marketplace copy.
+          </p>
+        </div>
+
+        <!-- Dual-Track Workflow -->
+        <div>
+          <h2 class="font-display font-bold text-2xl text-[#1F2933] mb-5">Dual-Track Capture Workflow</h2>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div class="label-card rounded-2xl p-6">
+              <div class="inline-flex items-center gap-2 px-2.5 py-1 rounded bg-[#1F2933]/10 font-mono text-[11px] font-semibold text-[#1F2933] mb-3">TRACK A · KEEP</div>
+              <h3 class="font-display font-bold text-xl text-[#1F2933] mb-2">Zero Friction, Zero API Tokens</h3>
+              <p class="text-sm text-[#4A5560] leading-relaxed mb-4">
+                Snap a photo, dictate a quick note, lock in the storage location, GPS pin, and timestamp. Saved straight to your local SQLite database with no network calls required.
+              </p>
+              <div class="font-mono text-xs text-[#1F2933] bg-[#F6F3EE] p-3 rounded-lg border border-[#C89B6E]/50">
+                Photo → Short Note → Location/GPS → SQLite Saved
+              </div>
+            </div>
+
+            <div class="label-card rounded-2xl p-6 border-[#1D7874]/60">
+              <div class="inline-flex items-center gap-2 px-2.5 py-1 rounded bg-[#D97706]/15 font-mono text-[11px] font-semibold text-[#D97706] mb-3">TRACK B · FOR SALE</div>
+              <h3 class="font-display font-bold text-xl text-[#1F2933] mb-2">One-Tap Run Butler Details</h3>
+              <p class="text-sm text-[#4A5560] leading-relaxed mb-4">
+                Check <strong>Research Item</strong>, <strong>Suggested Retail Price</strong>, and <strong>Write Ad Copy</strong>. Stuffatory bounces the drafted results back to Capture with 1-tap Clipboard Copy ready for Facebook Marketplace, Craigslist, or eBay.
+              </p>
+              <p class="text-xs text-[#4A5560] bg-[#1D7874]/10 border border-[#1D7874]/25 p-3 rounded-lg">
+                <strong>Transparency note:</strong> Meta's public APIs do not permit automated third-party background posting to Facebook Marketplace, so Stuffatory handles fast copy-to-clipboard handoff instead.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Bidirectional Loan Tracking -->
+        <div>
+          <h2 class="font-display font-bold text-2xl text-[#1F2933] mb-5">Bidirectional Loan Tracking</h2>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div class="label-card rounded-2xl p-6">
+              <span class="font-mono text-[11px] font-semibold px-2 py-0.5 rounded bg-[#4F46E5]/15 text-[#4F46E5]">ON_LOAN · OUT</span>
+              <h3 class="font-display font-bold text-lg text-[#1F2933] mt-3 mb-2">Loaned Out (Your Gear)</h3>
+              <p class="text-sm text-[#4A5560] mb-4">Assign items to any Business Contact so you always know who has your tools, ladders, or rental equipment.</p>
+              <div class="bg-[#F6F3EE] p-3.5 rounded-lg border border-[#C89B6E]/55 text-xs font-mono text-[#1F2933]">
+                "Hi Alex — just checking in on the Cordless Impact Driver (#84) I loaned you. Let me know when you're ready to drop it back off!"
+              </div>
+            </div>
+
+            <div class="label-card rounded-2xl p-6">
+              <span class="font-mono text-[11px] font-semibold px-2 py-0.5 rounded bg-[#7C3AED]/15 text-[#7C3AED]">ON_LOAN · IN</span>
+              <h3 class="font-display font-bold text-lg text-[#1F2933] mt-3 mb-2">On Loan to Me (Borrowed In)</h3>
+              <p class="text-sm text-[#4A5560] mb-4">Keep borrowed items clearly separated from assets you own so you never accidentally list someone else's gear for sale.</p>
+              <div class="bg-[#F6F3EE] p-3.5 rounded-lg border border-[#C89B6E]/55 text-xs font-mono text-[#1F2933]">
+                "Hi Sam — still holding onto your 6' Fiberglass A-Frame Ladder (#83). Happy to return it whenever works best for you!"
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Dynamic Product Schemas Inspector -->
+        <div class="label-card rounded-2xl p-6 sm:p-8">
+          <h2 class="font-display font-bold text-2xl text-[#1F2933] mb-2">Dynamic Product Schemas</h2>
+          <p class="text-sm text-[#4A5560] mb-5">Select a category below to inspect the live JSON-driven fields generated without modifying app code.</p>
+          <div class="flex flex-wrap gap-2 mb-5">
+            <button type="button" data-schema="GENERAL" class="schema-btn px-3.5 py-1.5 rounded-lg font-mono text-xs font-semibold bg-[#1D7874] text-white">GENERAL</button>
+            <button type="button" data-schema="CLOTHING" class="schema-btn px-3.5 py-1.5 rounded-lg font-mono text-xs font-semibold bg-[#F6F3EE] border border-[#C89B6E] text-[#1F2933]">CLOTHING</button>
+            <button type="button" data-schema="VEHICLE" class="schema-btn px-3.5 py-1.5 rounded-lg font-mono text-xs font-semibold bg-[#F6F3EE] border border-[#C89B6E] text-[#1F2933]">VEHICLE</button>
+            <button type="button" data-schema="TOOL" class="schema-btn px-3.5 py-1.5 rounded-lg font-mono text-xs font-semibold bg-[#F6F3EE] border border-[#C89B6E] text-[#1F2933]">TOOL</button>
+          </div>
+          <pre id="schema-json-preview" class="bg-[#1F2933] text-[#F6F3EE] font-mono text-xs p-4 rounded-xl overflow-x-auto"></pre>
+        </div>
+
+        <!-- Hierarchical Locations & Stock Split Counter -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div class="label-card rounded-2xl p-6">
+            <h2 class="font-display font-bold text-xl text-[#1F2933] mb-3">Hierarchical Location Tree</h2>
+            <div class="font-mono text-xs space-y-2 text-[#1F2933] bg-[#F6F3EE] p-4 rounded-xl border border-[#C89B6E]/55">
+              <div>▸ <strong>Main Warehouse</strong> <span class="text-[#1D7874]">(GPS: 34.722941, -77.381052)</span></div>
+              <div class="pl-5">▸ Bay 2</div>
+              <div class="pl-10">▸ Shelf B <span class="text-[#4A5560]">(inherits parent GPS)</span></div>
+              <div class="pt-1">▸ <strong>Rental Unit A</strong></div>
+              <div class="pl-5">▸ Utility Closet</div>
+            </div>
+          </div>
+
+          <div class="label-card rounded-2xl p-6">
+            <h2 class="font-display font-bold text-xl text-[#1F2933] mb-2">Multi-Location Stock Split Demo</h2>
+            <p class="text-xs text-[#4A5560] mb-4">Stuffatory enforces <strong>Parent Total = Σ Location Quantities</strong> automatically.</p>
+            <div class="space-y-3">
+              <div class="flex items-center justify-between bg-[#F6F3EE] px-4 py-2.5 rounded-lg border border-[#C89B6E]/55">
+                <span class="text-sm font-medium text-[#1F2933]">Main Warehouse · Bay 2</span>
+                <div class="flex items-center gap-2">
+                  <button type="button" onclick="adjustStock('binA', -1)" class="w-7 h-7 rounded bg-[#FDFBF7] border border-[#C89B6E] font-bold text-[#1F2933]">−</button>
+                  <span id="stock-binA" class="font-mono text-sm w-6 text-center font-semibold">2</span>
+                  <button type="button" onclick="adjustStock('binA', 1)" class="w-7 h-7 rounded bg-[#FDFBF7] border border-[#C89B6E] font-bold text-[#1F2933]">+</button>
+                </div>
+              </div>
+              <div class="flex items-center justify-between bg-[#F6F3EE] px-4 py-2.5 rounded-lg border border-[#C89B6E]/55">
+                <span class="text-sm font-medium text-[#1F2933]">Rental Unit A · Closet</span>
+                <div class="flex items-center gap-2">
+                  <button type="button" onclick="adjustStock('binB', -1)" class="w-7 h-7 rounded bg-[#FDFBF7] border border-[#C89B6E] font-bold text-[#1F2933]">−</button>
+                  <span id="stock-binB" class="font-mono text-sm w-6 text-center font-semibold">1</span>
+                  <button type="button" onclick="adjustStock('binB', 1)" class="w-7 h-7 rounded bg-[#FDFBF7] border border-[#C89B6E] font-bold text-[#1F2933]">+</button>
+                </div>
+              </div>
+              <div id="stock-sum-readout" class="font-mono text-xs font-semibold px-3 py-2 rounded-lg bg-[#1D7874]/12 text-[#1D7874] text-center">
+                Sum: 3 = Total 3 ✓
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Data Safety & Disaster Recovery -->
+        <div class="label-card rounded-2xl p-6 sm:p-8">
+          <h2 class="font-display font-bold text-2xl text-[#1F2933] mb-5">3-Layer Data Safety &amp; Disaster Recovery</h2>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div class="bg-[#F6F3EE] p-5 rounded-xl border border-[#C89B6E]/60">
+              <span class="font-mono text-[11px] font-semibold text-[#1D7874]">LAYER 01</span>
+              <h3 class="font-display font-bold text-base text-[#1F2933] mt-1 mb-1">Live SQLite WAL</h3>
+              <p class="text-xs text-[#4A5560]"><code class="font-mono">stuffatory_master.db</code> stored locally with write-ahead logging for fast, safe transactions.</p>
+            </div>
+            <div class="bg-[#F6F3EE] p-5 rounded-xl border border-[#C89B6E]/60">
+              <span class="font-mono text-[11px] font-semibold text-[#D97706]">LAYER 02</span>
+              <h3 class="font-display font-bold text-base text-[#1F2933] mt-1 mb-1">Hot-Swap Backups</h3>
+              <p class="text-xs text-[#4A5560]">Timestamped snapshots in <code class="font-mono">backups/</code> with automatic pre-restore safety copies before any restore.</p>
+            </div>
+            <div class="bg-[#F6F3EE] p-5 rounded-xl border border-[#C89B6E]/60">
+              <span class="font-mono text-[11px] font-semibold text-[#1F2933]">LAYER 03</span>
+              <h3 class="font-display font-bold text-base text-[#1F2933] mt-1 mb-1">RFC-4180 CSV Log</h3>
+              <p class="text-xs text-[#4A5560]">Append-only <code class="font-mono">stuffatory_transaction_history.txt</code> for deterministic point-in-time rebuilds.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Platform Status Strip -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
+          <div class="label-card rounded-xl p-6 flex items-start justify-between gap-4">
+            <div>
+              <span class="font-mono text-[11px] font-semibold px-2 py-0.5 rounded bg-[#15803D]/15 text-[#15803D]">READY</span>
+              <h3 class="font-display font-bold text-lg text-[#1F2933] mt-2">Android (ARM64)</h3>
+              <p class="text-sm text-[#4A5560] mt-1">Standalone debug/release APK ready with full local <code class="font-mono text-xs">Documents/Stuffatory/</code> access.</p>
+            </div>
+          </div>
+          <div class="label-card rounded-xl p-6 flex items-start justify-between gap-4">
+            <div>
+              <span class="font-mono text-[11px] font-semibold px-2 py-0.5 rounded bg-[#D97706]/15 text-[#D97706]">COMING SOON</span>
+              <h3 class="font-display font-bold text-lg text-[#1F2933] mt-2">iOS 15.0+ (iPhone)</h3>
+              <p class="text-sm text-[#4A5560] mt-1">Verified cloud build configuration via Codemagic; TestFlight rollout planned.</p>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ============================================================
+         PAGE 3: SERVICES
+    ============================================================ -->
+    <section id="page-services" class="page-view">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-16 space-y-12">
+        <div class="max-w-3xl">
+          <span class="font-mono text-xs uppercase tracking-widest text-[#1D7874] font-semibold">Turnkey Onboarding</span>
+          <h1 class="font-display font-bold text-3xl sm:text-4xl lg:text-5xl text-[#1F2933] mt-2 mb-4">Done-For-You Stuffatory Setup</h1>
+          <p class="text-base sm:text-lg text-[#4A5560] leading-relaxed">
+            For small shops, vacation rental operators, flippers, and multi-property teams who want turnkey onboarding without doing the setup themselves.
+          </p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <div class="label-card corner-tag rounded-2xl p-6 flex flex-col">
+            <span class="font-mono text-xs text-[#1D7874] font-semibold mb-2">SERVICE 01</span>
+            <h2 class="font-display font-bold text-xl text-[#1F2933] mb-3">Custom Schema &amp; Location Tree Design</h2>
+            <p class="text-sm text-[#4A5560] leading-relaxed flex-1 mb-6">
+              Tailored item templates (rental gear, tools, vehicles, apparel) and nested facility/bin hierarchies built around your real properties and workflows.
+            </p>
+            <button type="button" onclick="goToServiceQuote('Done-For-You Setup')" class="w-full py-2.5 rounded-lg bg-[#1D7874] hover:bg-[#155C59] text-[#FDFBF7] text-sm font-medium transition-colors">
+              Request Scope &amp; Quote
+            </button>
+          </div>
+
+          <div class="label-card corner-tag rounded-2xl p-6 flex flex-col">
+            <span class="font-mono text-xs text-[#1D7874] font-semibold mb-2">SERVICE 02</span>
+            <h2 class="font-display font-bold text-xl text-[#1F2933] mb-3">Legacy Inventory Migration</h2>
+            <p class="text-sm text-[#4A5560] leading-relaxed flex-1 mb-6">
+              Converting existing spreadsheets, photo folders, or old records into a clean, ready-to-import <code class="font-mono text-xs">stuffatory_master.db</code> starter database.
+            </p>
+            <button type="button" onclick="goToServiceQuote('Done-For-You Setup')" class="w-full py-2.5 rounded-lg bg-[#1D7874] hover:bg-[#155C59] text-[#FDFBF7] text-sm font-medium transition-colors">
+              Request Scope &amp; Quote
+            </button>
+          </div>
+
+          <div class="label-card corner-tag rounded-2xl p-6 flex flex-col">
+            <span class="font-mono text-xs text-[#1D7874] font-semibold mb-2">SERVICE 03</span>
+            <h2 class="font-display font-bold text-xl text-[#1F2933] mb-3">Team Onboarding &amp; Support Retainers</h2>
+            <p class="text-sm text-[#4A5560] leading-relaxed flex-1 mb-6">
+              Practical workflow training, backup/recovery check-ins, and ongoing configuration help so your crew logs items accurately from day one.
+            </p>
+            <button type="button" onclick="goToServiceQuote('Done-For-You Setup')" class="w-full py-2.5 rounded-lg bg-[#1D7874] hover:bg-[#155C59] text-[#FDFBF7] text-sm font-medium transition-colors">
+              Request Scope &amp; Quote
+            </button>
+          </div>
+        </div>
+
+        <!-- Guarantee Bar -->
+        <div class="bg-[#1F2933] text-[#F6F3EE] rounded-2xl p-6 sm:p-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border border-[#C89B6E]/40">
+          <div>
+            <span class="font-mono text-xs text-[#C89B6E] uppercase tracking-widest font-semibold">You Own Everything</span>
+            <p class="text-sm sm:text-base text-[#F6F3EE]/90 mt-1">Zero vendor lock-in: all files, SQLite databases, backups, and Gemini API keys stay directly in your hands.</p>
+          </div>
+          <a href="#early-access" data-route="early-access" class="shrink-0 px-5 py-2.5 rounded-lg bg-[#1D7874] hover:bg-[#155C59] text-[#FDFBF7] text-sm font-medium">
+            Get Started
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================
+         PAGE 4: EARLY ACCESS & CONTACT
+    ============================================================ -->
+    <section id="page-early-access" class="page-view">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-16">
+        <div class="max-w-2xl mb-10">
+          <span class="font-mono text-xs uppercase tracking-widest text-[#1D7874] font-semibold">Early Access &amp; Contact</span>
+          <h1 class="font-display font-bold text-3xl sm:text-4xl text-[#1F2933] mt-2 mb-3">Request access or scope a setup.</h1>
+          <p class="text-base text-[#4A5560]">This static preview prepares a pre-filled email request you can send directly or copy to your clipboard.</p>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+          <!-- Left: Form -->
+          <div class="lg:col-span-7 label-card rounded-2xl p-6 sm:p-8">
+            <form id="early-access-form" class="space-y-4">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label for="ea-name" class="block text-xs font-mono uppercase text-[#4A5560] mb-1">Name *</label>
+                  <input id="ea-name" type="text" required placeholder="Your name" class="w-full px-3 py-2.5 rounded-lg border border-[#C89B6E] bg-[#FDFBF7] text-sm text-[#1F2933]" />
+                </div>
+                <div>
+                  <label for="ea-email" class="block text-xs font-mono uppercase text-[#4A5560] mb-1">Email *</label>
+                  <input id="ea-email" type="email" required placeholder="you@example.com" class="w-full px-3 py-2.5 rounded-lg border border-[#C89B6E] bg-[#FDFBF7] text-sm text-[#1F2933]" />
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label for="ea-platform" class="block text-xs font-mono uppercase text-[#4A5560] mb-1">Platform</label>
+                  <select id="ea-platform" class="w-full px-3 py-2.5 rounded-lg border border-[#C89B6E] bg-[#FDFBF7] text-sm text-[#1F2933]">
+                    <option value="Android APK">Android APK</option>
+                    <option value="iPhone iOS 15+ TestFlight">iPhone iOS 15+ TestFlight</option>
+                    <option value="Both">Both Android &amp; iPhone</option>
+                  </select>
+                </div>
+                <div>
+                  <label for="ea-usecase" class="block text-xs font-mono uppercase text-[#4A5560] mb-1">Interest / Use Case</label>
+                  <select id="ea-usecase" class="w-full px-3 py-2.5 rounded-lg border border-[#C89B6E] bg-[#FDFBF7] text-sm text-[#1F2933]">
+                    <option value="Solo Online Seller">Solo Online Seller</option>
+                    <option value="Property or Rental Manager">Property or Rental Manager</option>
+                    <option value="Small Shop or Warehouse">Small Shop or Warehouse</option>
+                    <option value="Done-For-You Setup">Done-For-You Setup</option>
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label for="ea-notes" class="block text-xs font-mono uppercase text-[#4A5560] mb-1">Optional Notes</label>
+                <textarea id="ea-notes" rows="3" placeholder="Tell us about your inventory size, locations, or setup needs..." class="w-full px-3 py-2.5 rounded-lg border border-[#C89B6E] bg-[#FDFBF7] text-sm text-[#1F2933]"></textarea>
+              </div>
+
+              <button type="submit" class="w-full sm:w-auto px-6 py-3 rounded-lg bg-[#1D7874] hover:bg-[#155C59] text-[#FDFBF7] text-sm font-medium transition-colors">
+                Prepare Early Access Request
+              </button>
+            </form>
+
+            <!-- Confirmation Box -->
+            <div id="ea-confirm" class="hidden mt-6 p-5 rounded-xl bg-[#1D7874]/10 border border-[#1D7874]/40 space-y-3">
+              <div class="font-display font-bold text-base text-[#1F2933]">Request Ready to Send</div>
+              <pre id="ea-summary" class="font-mono text-xs bg-[#FDFBF7] p-3 rounded-lg border border-[#C89B6E]/60 whitespace-pre-wrap text-[#1F2933]"></pre>
+              <div class="flex flex-wrap gap-3">
+                <a id="ea-mailto-link" href="mailto:codemagi400@gmail.com" class="px-4 py-2 rounded-lg bg-[#1D7874] hover:bg-[#155C59] text-[#FDFBF7] text-xs font-medium">
+                  Open in Email App
+                </a>
+                <button type="button" id="ea-copy-btn" class="px-4 py-2 rounded-lg border border-[#1F2933]/25 bg-[#FDFBF7] text-[#1F2933] text-xs font-medium">
+                  Copy Request Summary
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right: Direct Contact Card -->
+          <div class="lg:col-span-5 space-y-5">
+            <div class="label-card rounded-2xl p-6 space-y-4">
+              <h2 class="font-display font-bold text-xl text-[#1F2933]">Direct Contact</h2>
+              <div class="space-y-3 text-sm">
+                <div>
+                  <span class="block font-mono text-[10px] uppercase text-[#4A5560]">Developer / Owner</span>
+                  <span class="font-medium text-[#1F2933]">Jeffrey A. Wilke</span>
+                </div>
+                <div>
+                  <span class="block font-mono text-[10px] uppercase text-[#4A5560]">Direct Email</span>
+                  <div class="flex items-center gap-2 mt-0.5">
+                    <a href="mailto:codemagi400@gmail.com" class="text-[#1D7874] hover:underline font-medium">codemagi400@gmail.com</a>
+                    <button type="button" onclick="copyText('codemagi400@gmail.com', 'Email copied!')" class="font-mono text-[10px] px-2 py-0.5 rounded bg-[#F6F3EE] border border-[#C89B6E] text-[#1F2933]">Copy</button>
+                  </div>
+                </div>
+                <div>
+                  <span class="block font-mono text-[10px] uppercase text-[#4A5560]">Source Repository</span>
+                  <a href="https://github.com/codemagi400/stuffatory" target="_blank" rel="noopener noreferrer" class="text-[#1D7874] hover:underline font-mono text-xs break-all">
+                    github.com/codemagi400/stuffatory
+                  </a>
+                </div>
+                <div>
+                  <span class="block font-mono text-[10px] uppercase text-[#4A5560]">Platform Availability</span>
+                  <span class="text-[#4A5560]">Android APK ready · iOS 15.0+ TestFlight planned</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="p-4 rounded-xl bg-[#D97706]/10 border border-[#D97706]/35 text-xs text-[#1F2933] leading-relaxed">
+              <strong>Tip for Google Sites owners:</strong> Replace this form block with an embedded Google Form via <em>Insert → Forms</em> when publishing on <code class="font-mono">sites.google.com</code>.
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================
+         PAGE 5: PRIVACY POLICY (Google Play & App Store Ready)
+    ============================================================ -->
+    <section id="page-privacy" class="page-view">
+      <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-16">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+          <div>
+            <span class="font-mono text-xs uppercase tracking-widest text-[#1D7874] font-semibold">Legal &amp; Store Compliance</span>
+            <h1 class="font-display font-bold text-3xl sm:text-4xl text-[#1F2933] mt-1">Privacy Policy</h1>
+          </div>
+          <button type="button" id="copy-privacy-btn" class="shrink-0 px-4 py-2 rounded-lg bg-[#1F2933] hover:bg-[#1D7874] text-[#F6F3EE] text-xs font-mono transition-colors">
+            Copy Plain Text
+          </button>
+        </div>
+
+        <div class="flex flex-wrap gap-2 mb-8">
+          <span class="font-mono text-[11px] px-2.5 py-1 rounded bg-[#FDFBF7] border border-[#C89B6E] text-[#1F2933]">App: Stuffatory</span>
+          <span class="font-mono text-[11px] px-2.5 py-1 rounded bg-[#FDFBF7] border border-[#C89B6E] text-[#1F2933]">ID: com.jwilke.stuffatory</span>
+          <span class="font-mono text-[11px] px-2.5 py-1 rounded bg-[#FDFBF7] border border-[#C89B6E] text-[#1F2933]">Effective: December 23, 2026</span>
+          <span class="font-mono text-[11px] px-2.5 py-1 rounded bg-[#FDFBF7] border border-[#C89B6E] text-[#1F2933]">Owner: Jeffrey A. Wilke</span>
+        </div>
+
+        <article id="privacy-policy-content" class="label-card rounded-2xl p-6 sm:p-10 space-y-7 text-sm text-[#4A5560] leading-relaxed">
+          <section>
+            <h2 class="font-display font-bold text-lg text-[#1F2933] mb-2">1. Overview (Local-First, Zero Cloud Accounts)</h2>
+            <p>Stuffatory ("the App", package ID <code class="font-mono text-xs">com.jwilke.stuffatory</code>) is developed and operated by Jeffrey A. Wilke. Stuffatory is designed as an offline, local-first inventory management application. We do not require cloud accounts, and we do not operate backend servers to collect, store, or monetize your personal or business inventory data.</p>
+          </section>
+
+          <section>
+            <h2 class="font-display font-bold text-lg text-[#1F2933] mb-2">2. Data Stored Locally on Your Device</h2>
+            <p>All inventory records, item photos, custom product schemas, hierarchical locations, stock quantities, business contacts (including optional GovID/TaxID attachment scans), optional GPS coordinates, SQLite backups, and the append-only RFC-4180 CSV transaction history log are stored locally on your device inside <code class="font-mono text-xs">Documents/Stuffatory/</code> on Android or the app's sandboxed documents directory on iOS.</p>
+          </section>
+
+          <section>
+            <h2 class="font-display font-bold text-lg text-[#1F2933] mb-2">3. Device Permissions We Request</h2>
+            <ul class="list-disc pl-5 space-y-1.5">
+              <li><strong>Camera &amp; Photo Library:</strong> To photograph items and attach existing images or document scans locally.</li>
+              <li><strong>Microphone &amp; Speech Recognition:</strong> Optional, for voice dictation when logging items or speaking with the Butler.</li>
+              <li><strong>Foreground Location (GPS):</strong> Optional, used only when you explicitly capture coordinates for an item or storage location.</li>
+              <li><strong>Internet Access:</strong> Optional, used only if you configure your own Google Gemini API key for AI Butler features.</li>
+              <li><strong>Storage / Files:</strong> Used to read and write <code class="font-mono text-xs">stuffatory_master.db</code>, backups, and exports in <code class="font-mono text-xs">Documents/Stuffatory/</code>.</li>
+            </ul>
+          </section>
+
+          <section>
+            <h2 class="font-display font-bold text-lg text-[#1F2933] mb-2">4. Optional AI Features — Bring Your Own Google Gemini API Key</h2>
+            <p>If you choose to enable AI Butler features, you supply your own Google Gemini API key. Requests are sent directly over HTTPS from your device to Google's endpoint (<code class="font-mono text-xs">generativelanguage.googleapis.com</code>). The developer of Stuffatory never receives, proxies, logs, or stores your API key or prompts. Google's handling of API traffic is governed by the <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer" class="text-[#1D7874] underline">Google Privacy Policy</a>.</p>
+            <button type="button" data-open-api-key-modal class="mt-3 inline-flex items-center gap-1.5 font-mono text-xs font-medium text-[#1D7874] hover:text-[#155C59] underline underline-offset-4 transition-colors">
+              Step-by-step API key directions
+            </button>
+          </section>
+
+          <section>
+            <h2 class="font-display font-bold text-lg text-[#1F2933] mb-2">5. No Data Selling, Tracking, or Ads</h2>
+            <p>Stuffatory contains no third-party advertising SDKs, no behavioral analytics trackers, and does not sell, rent, or share user data with third parties.</p>
+          </section>
+
+          <section>
+            <h2 class="font-display font-bold text-lg text-[#1F2933] mb-2">6. Data Retention, Backups &amp; Deletion</h2>
+            <p>Because data resides solely on your device, you control retention and deletion. You may delete individual items or contacts inside the App, delete files inside <code class="font-mono text-xs">Documents/Stuffatory/</code>, uninstall the App, or revoke your Gemini API key at any time inside Google AI Studio or Google Cloud Console.</p>
+          </section>
+
+          <section>
+            <h2 class="font-display font-bold text-lg text-[#1F2933] mb-2">7. Children's Privacy</h2>
+            <p>Stuffatory is not directed to children under the age of 13 and does not knowingly collect personal information from children.</p>
+          </section>
+
+          <section>
+            <h2 class="font-display font-bold text-lg text-[#1F2933] mb-2">8. Policy Updates &amp; Contact</h2>
+            <p>We may update this Privacy Policy as Stuffatory evolves. Updates will be posted on this page with an updated effective date. For questions, contact <strong>Jeffrey A. Wilke</strong> at <a href="mailto:codemagi400@gmail.com" class="text-[#1D7874] underline">codemagi400@gmail.com</a>.</p>
+          </section>
+        </article>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- FOOTER -->
+  <footer class="bg-[#1F2933] text-[#F6F3EE] border-t border-[#C89B6E]/35 mt-auto">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+      <div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-8 pb-8 border-b border-[#F6F3EE]/12">
+        <div class="flex items-center gap-3">
+          <svg class="w-8 h-8 shrink-0" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <rect width="48" height="48" rx="10" fill="#273441" />
+            <path d="M11 18L24 10.5L37 18V33L24 40.5L11 33V18Z" fill="#F6F3EE" stroke="#C89B6E" stroke-width="2" />
+            <path d="M11 18L24 25.5L37 18" stroke="#1D7874" stroke-width="2.5" />
+            <rect x="18.5" y="13.2" width="11" height="4.8" rx="1.2" fill="#D97706" />
+          </svg>
+          <div>
+            <span class="font-display font-bold tracking-tight block">STUFFATORY</span>
+            <span class="text-xs text-[#F6F3EE]/65">Local-first inventory. Zero subscriptions.</span>
+          </div>
+        </div>
+
+        <nav class="flex flex-wrap gap-x-6 gap-y-2 text-sm text-[#F6F3EE]/80" aria-label="Footer Navigation">
+          <a href="#home" data-route="home" class="hover:text-[#C89B6E]">Home</a>
+          <a href="#features" data-route="features" class="hover:text-[#C89B6E]">Features</a>
+          <a href="#services" data-route="services" class="hover:text-[#C89B6E]">Services</a>
+          <a href="#early-access" data-route="early-access" class="hover:text-[#C89B6E]">Early Access</a>
+          <a href="#privacy" data-route="privacy" class="hover:text-[#C89B6E]">Privacy Policy</a>
+        </nav>
+      </div>
+
+      <div class="pt-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs font-mono text-[#F6F3EE]/65">
+        <span>© 2026 Jeffrey A. Wilke · Stuffatory (v1.0.0+1)</span>
+        <div class="flex flex-wrap gap-5">
+          <a href="https://github.com/codemagi400/stuffatory" target="_blank" rel="noopener noreferrer" class="hover:text-[#C89B6E]">GitHub</a>
+          <a href="mailto:codemagi400@gmail.com" class="hover:text-[#C89B6E]">codemagi400@gmail.com</a>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <!-- TOAST NOTIFICATION -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 px-4 py-2.5 rounded-lg bg-[#1F2933] text-[#F6F3EE] border border-[#C89B6E]/60 font-mono text-xs shadow-xl opacity-0 translate-y-4 pointer-events-none">
+    Copied!
+  </div>
+
+  <!-- ACCESSIBLE GEMINI API KEY DIRECTIONS MODAL -->
+  <div id="api-key-modal" class="hidden fixed inset-0 z-[60] bg-[#1F2933]/65 backdrop-blur-sm flex items-center justify-center p-4 sm:p-6 overflow-y-auto" role="dialog" aria-modal="true" aria-labelledby="api-key-modal-title">
+    <div id="api-key-modal-card" class="label-card corner-tag w-full max-w-2xl rounded-2xl bg-[#FDFBF7] border border-[#C89B6E] shadow-2xl max-h-[90vh] flex flex-col overflow-hidden my-auto">
+      <!-- Modal Header -->
+      <div class="px-6 py-5 border-b border-[#C89B6E]/50 flex items-start justify-between gap-4 shrink-0">
+        <div>
+          <span class="font-mono text-[11px] font-semibold tracking-wider uppercase text-[#1D7874]">OPTIONAL · BYOK SETUP</span>
+          <h2 id="api-key-modal-title" class="font-display font-bold text-xl sm:text-2xl text-[#1F2933] mt-1">Get Your Google Gemini API Key</h2>
+        </div>
+        <button id="api-key-modal-close" type="button" class="p-2 rounded-lg border border-[#C89B6E]/60 bg-[#F6F3EE] hover:bg-[#1F2933] hover:text-[#FDFBF7] text-[#1F2933] transition-colors shrink-0" aria-label="Close API key directions">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Modal Body -->
+      <div class="px-6 py-5 overflow-y-auto space-y-5 text-sm text-[#4A5560] leading-relaxed">
+        <p class="bg-[#F6F3EE] border border-[#C89B6E]/50 rounded-xl px-4 py-3 text-[#1F2933]">
+          Stuffatory works <strong>100% offline with zero key</strong>. Add your own key only if you want AI Butler research, pricing, ad copy, and chat features.
+        </p>
+
+        <ol class="space-y-4">
+          <li class="flex items-start gap-3.5">
+            <span class="w-7 h-7 rounded-full bg-[#1D7874] text-[#FDFBF7] font-mono text-xs font-semibold flex items-center justify-center shrink-0 mt-0.5">1</span>
+            <div>
+              <h3 class="font-display font-bold text-base text-[#1F2933]">Open Google AI Studio</h3>
+              <p class="mt-1">Go to <code class="font-mono text-xs text-[#1F2933]">https://aistudio.google.com</code> and sign in with your Google account.</p>
+              <a href="https://aistudio.google.com" target="_blank" rel="noopener noreferrer" class="mt-2 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#1D7874]/40 bg-[#1D7874]/10 hover:bg-[#1D7874] text-[#1D7874] hover:text-[#FDFBF7] font-mono text-xs font-medium transition-colors">
+                Open aistudio.google.com ↗
+              </a>
+            </div>
+          </li>
+
+          <li class="flex items-start gap-3.5">
+            <span class="w-7 h-7 rounded-full bg-[#1D7874] text-[#FDFBF7] font-mono text-xs font-semibold flex items-center justify-center shrink-0 mt-0.5">2</span>
+            <div>
+              <h3 class="font-display font-bold text-base text-[#1F2933]">Create &amp; Copy Your Key</h3>
+              <p class="mt-1">Navigate to the <strong>API keys</strong> section, generate a new key, and use its copy button to grab the full unmasked string rather than a truncated preview.</p>
+            </div>
+          </li>
+
+          <li class="flex items-start gap-3.5">
+            <span class="w-7 h-7 rounded-full bg-[#1F2933] text-[#F6F3EE] font-mono text-xs font-semibold flex items-center justify-center shrink-0 mt-0.5">3</span>
+            <div>
+              <h3 class="font-display font-bold text-base text-[#1F2933]">Know Your Key Format</h3>
+              <p class="mt-1">New keys from Google AI Studio start with <code class="font-mono text-xs px-1.5 py-0.5 rounded bg-[#F6F3EE] border border-[#C89B6E]/50 text-[#1F2933]">AQ.</code> (replacing older <code class="font-mono text-xs px-1.5 py-0.5 rounded bg-[#F6F3EE] border border-[#C89B6E]/50 text-[#1F2933]">AIzaSy...</code> keys). Stuffatory's API key dialog accepts both <code class="font-mono text-xs text-[#1F2933]">AQ...</code> and <code class="font-mono text-xs text-[#1F2933]">AIzaSy...</code>.</p>
+            </div>
+          </li>
+
+          <li class="flex items-start gap-3.5">
+            <span class="w-7 h-7 rounded-full bg-[#1D7874] text-[#FDFBF7] font-mono text-xs font-semibold flex items-center justify-center shrink-0 mt-0.5">4</span>
+            <div>
+              <h3 class="font-display font-bold text-base text-[#1F2933]">Paste It Inside Stuffatory</h3>
+              <p class="mt-1">Open <strong>Tab 3 (Butler &amp; Setup / Butler &amp; Utilities)</strong>, tap the <strong>Key icon</strong> in the top-right app bar (<em>Configure Gemini API Key</em>), paste your key, and tap <strong>Save Key</strong>.</p>
+            </div>
+          </li>
+
+          <li class="flex items-start gap-3.5">
+            <span class="w-7 h-7 rounded-full bg-[#1F2933] text-[#F6F3EE] font-mono text-xs font-semibold flex items-center justify-center shrink-0 mt-0.5">5</span>
+            <div class="w-full">
+              <h3 class="font-display font-bold text-base text-[#1F2933]">Optional Local File Method</h3>
+              <p class="mt-1">You can also save the key directly as plain text in <code class="font-mono text-xs text-[#1F2933]">gemini_key.txt</code>:</p>
+              <div class="mt-2 space-y-2 bg-[#F6F3EE] border border-[#C89B6E]/55 rounded-xl p-3 text-xs">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <span><strong class="text-[#1F2933]">Android:</strong> <code class="font-mono text-[#1F2933]">Documents/Stuffatory/gemini_key.txt</code> (survives app updates and reinstalls)</span>
+                  <button type="button" onclick="copyText('Documents/Stuffatory/gemini_key.txt', 'File path copied!')" class="shrink-0 font-mono text-[10px] px-2.5 py-1 rounded bg-[#FDFBF7] border border-[#C89B6E] hover:bg-[#1D7874] hover:text-[#FDFBF7] hover:border-[#1D7874] text-[#1F2933] transition-colors">
+                    Copy Path
+                  </button>
+                </div>
+                <div class="pt-1.5 border-t border-[#C89B6E]/35">
+                  <strong class="text-[#1F2933]">iPhone (iOS 15+):</strong> App sandbox Documents folder via Files app (<strong>On My iPhone → Stuffatory</strong>)
+                </div>
+              </div>
+            </div>
+          </li>
+        </ol>
+
+        <!-- Amber Privacy Warning Callout -->
+        <div class="rounded-xl border border-[#D97706]/50 bg-[#D97706]/10 px-4 py-3.5 text-xs text-[#1F2933] leading-relaxed">
+          <strong>Keep your key private:</strong> Never share it in public chats, screenshots, or Git repositories. You can revoke or regenerate it anytime in Google AI Studio.
+        </div>
+      </div>
+
+      <!-- Modal Footer -->
+      <div class="px-6 py-4 border-t border-[#C89B6E]/50 bg-[#F6F3EE] flex flex-wrap items-center justify-end gap-3 shrink-0">
+        <button id="api-key-modal-close-footer" type="button" class="px-4 py-2 rounded-lg border border-[#1F2933]/25 bg-[#FDFBF7] hover:bg-[#1F2933] hover:text-[#FDFBF7] text-[#1F2933] text-sm font-medium transition-colors">
+          Close
+        </button>
+        <a href="https://aistudio.google.com" target="_blank" rel="noopener noreferrer" class="inline-flex items-center justify-center gap-1.5 px-5 py-2 rounded-lg bg-[#1D7874] hover:bg-[#155C59] text-[#FDFBF7] text-sm font-medium transition-colors shadow-sm">
+          Open Google AI Studio ↗
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ---------- Client-Side Hash Routing ----------
+    const validRoutes = ['home', 'features', 'services', 'early-access', 'privacy'];
+
+    function navigateTo(route, scrollTop = true) {
+      const target = validRoutes.includes(route) ? route : 'home';
+      document.querySelectorAll('.page-view').forEach(el => el.classList.remove('active'));
+      const activePage = document.getElementById('page-' + target);
+      if (activePage) activePage.classList.add('active');
+
+      document.querySelectorAll('.nav-link').forEach(a => {
+        a.classList.toggle('active', a.dataset.route === target);
+      });
+
+      // Close mobile drawer
+      const drawer = document.getElementById('mobile-drawer');
+      drawer.classList.add('hidden');
+      document.getElementById('menu-icon-open').classList.remove('hidden');
+      document.getElementById('menu-icon-close').classList.add('hidden');
+      document.getElementById('mobile-menu-btn').setAttribute('aria-expanded', 'false');
+
+      if (window.location.hash !== '#' + target) {
+        history.pushState(null, '', '#' + target);
+      }
+      if (scrollTop) window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    document.querySelectorAll('[data-route]').forEach(el => {
+      el.addEventListener('click', (e) => {
+        e.preventDefault();
+        navigateTo(el.dataset.route);
+      });
+    });
+
+    window.addEventListener('hashchange', () => {
+      const hash = window.location.hash.replace('#', '');
+      navigateTo(hash || 'home', false);
+    });
+
+    // Initial route load
+    const initialHash = window.location.hash.replace('#', '');
+    if (initialHash && validRoutes.includes(initialHash)) {
+      navigateTo(initialHash, false);
+    }
+
+    // Mobile drawer toggle
+    document.getElementById('mobile-menu-btn').addEventListener('click', () => {
+      const drawer = document.getElementById('mobile-drawer');
+      const isHidden = drawer.classList.toggle('hidden');
+      document.getElementById('menu-icon-open').classList.toggle('hidden', !isHidden);
+      document.getElementById('menu-icon-close').classList.toggle('hidden', isHidden);
+      document.getElementById('mobile-menu-btn').setAttribute('aria-expanded', String(!isHidden));
+    });
+
+    // ---------- Toast Helper ----------
+    let toastTimer = null;
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.remove('opacity-0', 'translate-y-4', 'pointer-events-none');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        t.classList.add('opacity-0', 'translate-y-4', 'pointer-events-none');
+      }, 2400);
+    }
+
+    function copyText(text, msg = 'Copied to clipboard!') {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.left = '-9999px';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast(msg);
+      } catch (_) {
+        showToast('Press Ctrl+C to copy');
+      }
+      document.body.removeChild(ta);
+    }
+
+    // ---------- Phone Mockup: Bottom Tabs ----------
+    const phoneTabMap = {
+      capture: { el: 'phone-tab-capture', title: 'Stuffatory — Capture' },
+      lookup: { el: 'phone-tab-lookup', title: 'Lookup & Contacts' },
+      butler: { el: 'phone-tab-butler', title: 'Butler & Setup' },
+    };
+
+    function switchPhoneTab(tab) {
+      Object.entries(phoneTabMap).forEach(([k, v]) => {
+        document.getElementById(v.el).classList.toggle('hidden', k !== tab);
+      });
+      document.getElementById('phone-appbar-title').textContent = phoneTabMap[tab].title;
+      document.querySelectorAll('.phone-nav-btn').forEach(btn => {
+        const active = btn.dataset.phoneTab === tab;
+        btn.classList.toggle('text-[#1D7874]', active);
+        btn.classList.toggle('font-semibold', active);
+        btn.classList.toggle('text-[#4A5560]', !active);
+      });
+    }
+
+    document.querySelectorAll('.phone-nav-btn').forEach(btn => {
+      btn.addEventListener('click', () => switchPhoneTab(btn.dataset.phoneTab));
+    });
+
+    // ---------- Phone Mockup: Tab 1 (Capture) ----------
+    const schemaFieldsData = {
+      GENERAL: [['Brand', 'Interstate'], ['Condition', 'Used — Good']],
+      CLOTHING: [['Size', 'Large'], ['Fabric', '100% Cotton']],
+      VEHICLE: [['VIN', '1HGCM82633A...'], ['Mileage', '84,210 mi']],
+      TOOL: [['Voltage', '20V MAX'], ['Brand', 'DeWalt']],
+    };
+
+    document.getElementById('mock-category').addEventListener('change', (e) => {
+      const pair = schemaFieldsData[e.target.value] || schemaFieldsData.GENERAL;
+      document.getElementById('mock-schema-fields').innerHTML = pair.map(([k, v]) => `
+        <div>
+          <span class="block font-mono text-[9px] uppercase text-[#4A5560]">${k}</span>
+          <div class="text-xs font-medium text-[#1F2933] mt-0.5">${v}</div>
+        </div>
+      `).join('');
+    });
+
+    document.querySelectorAll('.mock-status-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const st = btn.dataset.mockStatus;
+        document.querySelectorAll('.mock-status-btn').forEach(b => {
+          const active = b.dataset.mockStatus === st;
+          b.className = active
+            ? 'mock-status-btn py-1.5 rounded-md text-[11px] font-medium bg-[#FDFBF7] text-[#1F2933] shadow-sm'
+            : 'mock-status-btn py-1.5 rounded-md text-[11px] font-medium text-[#4A5560]';
+        });
+        document.getElementById('mock-sale-panel').classList.toggle('hidden', st !== 'FOR_SALE');
+        document.getElementById('mock-loan-panel').classList.toggle('hidden', st !== 'ON_LOAN');
+      });
+    });
+
+    document.querySelectorAll('.mock-loan-dir-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const dir = btn.dataset.loanDir;
+        document.querySelectorAll('.mock-loan-dir-btn').forEach(b => {
+          const active = b.dataset.loanDir === dir;
+          if (active && dir === 'OUT') {
+            b.className = 'mock-loan-dir-btn py-1 rounded text-[10px] font-semibold bg-[#4F46E5] text-white';
+          } else if (active && dir === 'IN') {
+            b.className = 'mock-loan-dir-btn py-1 rounded text-[10px] font-semibold bg-[#7C3AED] text-white';
+          } else {
+            b.className = 'mock-loan-dir-btn py-1 rounded text-[10px] font-semibold bg-[#F6F3EE] text-[#4A5560] border border-[#C89B6E]/60';
+          }
+        });
+      });
+    });
+
+    document.getElementById('mock-gps-btn').addEventListener('click', () => {
+      const coords = '34.722941, -77.381052';
+      document.getElementById('mock-gps-display').textContent = coords;
+      copyText(coords, 'GPS pinned & copied!');
+    });
+
+    document.getElementById('mock-run-butler-btn').addEventListener('click', () => {
+      switchPhoneTab('butler');
+      appendButlerBubble('User', 'Run Butler Details for 12V Marine Deep-Cycle Battery.');
+      appendButlerBubble('Butler', 'Suggested price: $90.00. Drafted ad copy: "Tested 12V Marine Deep-Cycle Battery — holds strong charge, clean terminals. Local pickup in Main Warehouse area. Ready for your boat or solar setup!"');
+    });
+
+    // ---------- Phone Mockup: Tab 2 (Lookup & Contacts) ----------
+    const demoItems = [
+      { id: 86, name: '12V Marine Battery', price: '$90.00', type: 'GENERAL', loc: 'Main Warehouse', badge: 'FOR_SALE', cls: 'bg-[#D97706]/15 text-[#D97706]' },
+      { id: 85, name: 'Stainless Campfire Kit', price: '$0.00', type: 'GENERAL', loc: 'Rental Unit A', badge: 'KEEP', cls: 'bg-[#1F2933]/12 text-[#1F2933]' },
+      { id: 84, name: 'Cordless Impact Driver', price: '$145.00', type: 'TOOL', loc: 'Truck Bed', badge: 'ON LOAN → Alex', cls: 'bg-[#4F46E5]/15 text-[#4F46E5]' },
+      { id: 83, name: "6' Fiberglass A-Frame Ladder", price: '$0.00', type: 'TOOL', loc: 'Main Warehouse', badge: 'BORROWED ← Sam', cls: 'bg-[#7C3AED]/15 text-[#7C3AED]' },
+      { id: 82, name: 'Vintage Brass Desk Lamp', price: '$65.00', type: 'GENERAL', loc: 'Spare Room', badge: 'SOLD', cls: 'bg-[#15803D]/15 text-[#15803D]' },
+    ];
+
+    let activeLocFilter = 'ALL';
+    function renderDemoInventory() {
+      const q = (document.getElementById('mock-search').value || '').toLowerCase();
+      const filtered = demoItems.filter(it => {
+        const matchLoc = activeLocFilter === 'ALL' || it.loc === activeLocFilter;
+        const matchQ = !q || it.name.toLowerCase().includes(q) || it.loc.toLowerCase().includes(q) || String(it.id).includes(q);
+        return matchLoc && matchQ;
+      });
+      document.getElementById('mock-inv-list').innerHTML = filtered.length
+        ? filtered.map(it => `
+            <div class="bg-[#FDFBF7] p-2.5 rounded-lg border border-[#C89B6E]/60">
+              <div class="flex items-start justify-between gap-2">
+                <div class="text-xs font-semibold text-[#1F2933]">${it.name}</div>
+                <span class="font-mono text-[10px] font-semibold text-[#1F2933]">${it.price}</span>
+              </div>
+              <div class="mt-1 flex items-center justify-between gap-1 flex-wrap">
+                <span class="font-mono text-[9px] text-[#4A5560]">#${it.id} · ${it.type} · ${it.loc}</span>
+                <span class="font-mono text-[9px] font-semibold px-1.5 py-0.5 rounded ${it.cls}">${it.badge}</span>
+              </div>
+            </div>
+          `).join('')
+        : '<div class="text-center text-[11px] text-[#4A5560] py-4">No matching items.</div>';
+    }
+
+    document.getElementById('mock-search').addEventListener('input', renderDemoInventory);
+    document.querySelectorAll('.loc-pill').forEach(pill => {
+      pill.addEventListener('click', () => {
+        activeLocFilter = pill.dataset.loc;
+        document.querySelectorAll('.loc-pill').forEach(p => {
+          const active = p.dataset.loc === activeLocFilter;
+          p.className = active
+            ? 'loc-pill px-2 py-0.5 rounded-full font-mono text-[9px] bg-[#1D7874] text-white'
+            : 'loc-pill px-2 py-0.5 rounded-full font-mono text-[9px] bg-[#FDFBF7] border border-[#C89B6E] text-[#4A5560]';
+        });
+        renderDemoInventory();
+      });
+    });
+
+    document.getElementById('inner-tab-inv').addEventListener('click', () => {
+      document.getElementById('mock-inv-view').classList.remove('hidden');
+      document.getElementById('mock-contacts-view').classList.add('hidden');
+      document.getElementById('inner-tab-inv').className = 'py-1 rounded-md text-[11px] font-semibold bg-[#FDFBF7] text-[#1F2933] shadow-sm';
+      document.getElementById('inner-tab-contacts').className = 'py-1 rounded-md text-[11px] font-medium text-[#4A5560]';
+    });
+
+    document.getElementById('inner-tab-contacts').addEventListener('click', () => {
+      document.getElementById('mock-inv-view').classList.add('hidden');
+      document.getElementById('mock-contacts-view').classList.remove('hidden');
+      document.getElementById('inner-tab-contacts').className = 'py-1 rounded-md text-[11px] font-semibold bg-[#FDFBF7] text-[#1F2933] shadow-sm';
+      document.getElementById('inner-tab-inv').className = 'py-1 rounded-md text-[11px] font-medium text-[#4A5560]';
+    });
+    renderDemoInventory();
+
+    // ---------- Phone Mockup: Tab 3 (Butler) ----------
+    const verbosityResponses = {
+      1: '[DB] 1 record updated.',
+      2: 'Updated 1 record.',
+      3: 'Updated 1 record: Camp Stove marked SOLD at $40.00.',
+      4: 'Done! I updated Camp Stove (#81) to SOLD at $40.00 and logged the sale.',
+      5: 'Very good, sir. I have marked the Camp Stove (#81) as SOLD at $40.00 and updated your local ledger accordingly.',
+    };
+
+    const phoneSlider = document.getElementById('phone-verbosity-slider');
+    phoneSlider.addEventListener('input', () => {
+      const lvl = phoneSlider.value;
+      document.getElementById('phone-verbosity-badge').textContent = 'Lvl ' + lvl;
+      document.getElementById('phone-butler-live-msg').textContent = verbosityResponses[lvl];
+    });
+
+    function appendButlerBubble(sender, text) {
+      const chat = document.getElementById('phone-butler-chat');
+      const isUser = sender === 'User';
+      const div = document.createElement('div');
+      div.className = isUser
+        ? 'bg-[#1D7874]/12 border border-[#1D7874]/30 rounded-lg p-2 text-[#1F2933] ml-5'
+        : 'bg-[#FDFBF7] border border-[#C89B6E]/55 rounded-lg p-2.5 text-[#1F2933]';
+      div.innerHTML = `<span class="font-mono text-[9px] uppercase ${isUser ? 'text-[#1D7874]' : 'text-[#4A5560]'} block mb-0.5">${sender}</span>${text}`;
+      chat.appendChild(div);
+      chat.scrollTop = chat.scrollHeight;
+    }
+
+    document.querySelectorAll('.butler-cmd-pill').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const cmd = btn.dataset.cmd;
+        const lvl = phoneSlider.value;
+        if (cmd === 'sold') {
+          appendButlerBubble('User', 'Sold camp stove for $40');
+          appendButlerBubble('Butler', verbosityResponses[lvl]);
+        } else if (cmd === 'forsale') {
+          appendButlerBubble('User', "What's for sale?");
+          appendButlerBubble('Butler', '1 active listing: 12V Marine Battery (#86) — $90.00 at Main Warehouse.');
+        } else {
+          appendButlerBubble('User', 'List borrowed tools');
+          appendButlerBubble('Butler', "1 borrowed item: 6' Fiberglass A-Frame Ladder (#83) from Sam Parker.");
+        }
+      });
+    });
+
+    // ---------- Features Page: Dynamic Schema Preview ----------
+    const schemaTemplates = {
+      GENERAL: { type_name: 'GENERAL', fields: ['brand', 'condition', 'model', 'serial_number'] },
+      CLOTHING: { type_name: 'CLOTHING', fields: ['brand', 'color', 'fabric', 'size'] },
+      VEHICLE: { type_name: 'VEHICLE', fields: ['make', 'mileage', 'model', 'vin', 'year'] },
+      TOOL: { type_name: 'TOOL', fields: ['brand', 'condition', 'power_source', 'voltage'] },
+    };
+
+    function renderSchemaPreview(key) {
+      document.getElementById('schema-json-preview').textContent = JSON.stringify(schemaTemplates[key], null, 2);
+      document.querySelectorAll('.schema-btn').forEach(b => {
+        const active = b.dataset.schema === key;
+        b.className = active
+          ? 'schema-btn px-3.5 py-1.5 rounded-lg font-mono text-xs font-semibold bg-[#1D7874] text-white'
+          : 'schema-btn px-3.5 py-1.5 rounded-lg font-mono text-xs font-semibold bg-[#F6F3EE] border border-[#C89B6E] text-[#1F2933]';
+      });
+    }
+    document.querySelectorAll('.schema-btn').forEach(b => {
+      b.addEventListener('click', () => renderSchemaPreview(b.dataset.schema));
+    });
+    renderSchemaPreview('GENERAL');
+
+    // ---------- Features Page: Stock Split Counter ----------
+    const stockState = { binA: 2, binB: 1 };
+    function adjustStock(bin, delta) {
+      stockState[bin] = Math.max(0, stockState[bin] + delta);
+      document.getElementById('stock-binA').textContent = stockState.binA;
+      document.getElementById('stock-binB').textContent = stockState.binB;
+      const sum = stockState.binA + stockState.binB;
+      document.getElementById('stock-sum-readout').textContent = `Sum: ${sum} = Total ${sum} ✓`;
+    }
+
+    // ---------- Services -> Early Access pre-select ----------
+    function goToServiceQuote(usecase) {
+      document.getElementById('ea-usecase').value = usecase;
+      navigateTo('early-access');
+    }
+
+    // ---------- Early Access Form ----------
+    let latestRequestText = '';
+    document.getElementById('early-access-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const name = document.getElementById('ea-name').value.trim();
+      const email = document.getElementById('ea-email').value.trim();
+      const platform = document.getElementById('ea-platform').value;
+      const usecase = document.getElementById('ea-usecase').value;
+      const notes = document.getElementById('ea-notes').value.trim();
+
+      if (!name || !email) {
+        showToast('Please enter your name and email.');
+        return;
+      }
+
+      latestRequestText = [
+        `Stuffatory Early Access Request`,
+        `Name: ${name}`,
+        `Email: ${email}`,
+        `Platform: ${platform}`,
+        `Use Case: ${usecase}`,
+        notes ? `Notes: ${notes}` : null,
+      ].filter(Boolean).join('\n');
+
+      document.getElementById('ea-summary').textContent = latestRequestText;
+      const subject = encodeURIComponent(`Stuffatory Early Access — ${name}`);
+      const body = encodeURIComponent(latestRequestText);
+      document.getElementById('ea-mailto-link').href = `mailto:codemagi400@gmail.com?subject=${subject}&body=${body}`;
+      document.getElementById('ea-confirm').classList.remove('hidden');
+      showToast('Request prepared!');
+    });
+
+    document.getElementById('ea-copy-btn').addEventListener('click', () => {
+      copyText(latestRequestText, 'Request summary copied!');
+    });
+
+    // ---------- Privacy Policy Copy Plain Text ----------
+    document.getElementById('copy-privacy-btn').addEventListener('click', () => {
+      const content = document.getElementById('privacy-policy-content').innerText;
+      const header = 'Stuffatory Privacy Policy (com.jwilke.stuffatory)\nEffective Date: December 23, 2026\nDeveloper: Jeffrey A. Wilke\nContact: codemagi400@gmail.com\n\n';
+      copyText(header + content, 'Privacy Policy copied!');
+    });
+
+    // ---------- Accessible Gemini API Key Directions Modal ----------
+    const apiKeyModal = document.getElementById('api-key-modal');
+    const apiKeyModalCloseBtn = document.getElementById('api-key-modal-close');
+    const apiKeyModalCloseFooterBtn = document.getElementById('api-key-modal-close-footer');
+    let lastFocusedEl = null;
+
+    function openApiKeyModal() {
+      if (!apiKeyModal) return;
+      lastFocusedEl = document.activeElement;
+      apiKeyModal.classList.remove('hidden');
+      document.body.classList.add('overflow-hidden');
+      if (apiKeyModalCloseBtn) apiKeyModalCloseBtn.focus();
+    }
+
+    function closeApiKeyModal() {
+      if (!apiKeyModal || apiKeyModal.classList.contains('hidden')) return;
+      apiKeyModal.classList.add('hidden');
+      document.body.classList.remove('overflow-hidden');
+      if (lastFocusedEl && typeof lastFocusedEl.focus === 'function') {
+        lastFocusedEl.focus();
+      }
+      lastFocusedEl = null;
+    }
+
+    document.querySelectorAll('[data-open-api-key-modal]').forEach(btn => {
+      btn.addEventListener('click', openApiKeyModal);
+    });
+
+    if (apiKeyModalCloseBtn) apiKeyModalCloseBtn.addEventListener('click', closeApiKeyModal);
+    if (apiKeyModalCloseFooterBtn) apiKeyModalCloseFooterBtn.addEventListener('click', closeApiKeyModal);
+
+    if (apiKeyModal) {
+      apiKeyModal.addEventListener('click', (e) => {
+        if (e.target === apiKeyModal) closeApiKeyModal();
+      });
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && apiKeyModal && !apiKeyModal.classList.contains('hidden')) {
+        closeApiKeyModal();
+      }
+    });
+  </script>
+</body>
 </html>
